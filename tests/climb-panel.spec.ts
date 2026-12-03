@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { openClimb, scrollToClimbStop as stop } from "./helpers/climb";
 import { waypoints } from "../content/waypoints";
+import { summitStopIndex } from "../content/journey";
 
 async function expectAccessiblePanel(page: Page) {
   // The nonmodal panel leaves the mountain usable. Climb/List View tests audit
@@ -251,4 +252,32 @@ test("nested Case Study hashes switch to List View and keep unique content ancho
   await expect(page.locator("#climb")).toBeVisible();
   await page.goto("./#%invalid");
   await expect(page.locator("#climb")).toBeVisible();
+});
+
+test("the Summit card stays usable beside an open Waypoint panel", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await openClimb(page);
+  await stop(page, 2);
+  await page.locator('[data-marker="2"]').click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await stop(page, summitStopIndex);
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Trail stops" })).toBeHidden();
+  await page.locator(`[data-card="${summitStopIndex}"]`).getByRole("link", { name: "Write to Diego" }).click();
+  await expect(page).toHaveURL(/#summit-register$/);
+  await expect(page.locator("#summit-register")).toBeInViewport();
+});
+
+test("on narrow screens the open panel hides the cards it covers", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await openClimb(page);
+  await stop(page, 2);
+  await page.locator('[data-marker="2"]').click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await stop(page, summitStopIndex);
+  await expect(page.getByRole("dialog")).toBeVisible();
+  const card = page.locator(`[data-card="${summitStopIndex}"]`);
+  await expect(card).toHaveAttribute("data-visible", "true");
+  await expect(card).toBeHidden();
 });
