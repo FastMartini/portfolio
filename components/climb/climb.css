@@ -23,7 +23,10 @@
 .climb-scene { inset: 0; position: absolute; transition: transform 500ms cubic-bezier(.2,.7,.2,1); }
 .climb-navigation { inset: 0; pointer-events: none; position: absolute; }
 .climb-navigation .climb-rail { pointer-events: auto; }
-.climb-navigation[inert] { visibility: hidden; }
+/* The panel is nonmodal: a visible card stays usable beside it, so readers can
+   still reach Contact. The rail hides, and cards hide where the panel covers them. */
+.climb-stage[data-panel-open="true"] .climb-navigation { visibility: hidden; }
+@media (max-width: 900px) { .climb-stage[data-panel-open="true"] .climb-card { visibility: hidden; } }
 .climb-markers { inset: 0; pointer-events: none; position: absolute; }
 .climb-marker {
   align-items: center; background: none; border: 0; cursor: pointer; display: flex; font: inherit; gap: 0.55rem;

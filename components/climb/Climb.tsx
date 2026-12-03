@@ -471,7 +471,7 @@ export function Climb({ children, header, mountain, cards, summaries, cases }: {
             {quality === "full" && <Snow ref={snow} />}
             <Markers openStop={selection?.stop ?? null} />
             </div>
-            <div className="climb-navigation" inert={selection !== null}>{cards}<TrailRail /></div>
+            <div className="climb-navigation">{cards}<TrailRail /></div>
             <WaypointPanel selection={selection} summaries={summaries} cases={cases} onClose={closePanel}
               onDismissed={finishDismissal}
               onCase={(caseStudy) => {
