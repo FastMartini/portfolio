@@ -262,6 +262,7 @@ test("the Summit card stays usable beside an open Waypoint panel", async ({ page
   await expect(page.getByRole("dialog")).toBeVisible();
   await stop(page, summitStopIndex);
   await expect(page.getByRole("dialog")).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Trail stops" })).toBeHidden();
   await page.locator(`[data-card="${summitStopIndex}"]`).getByRole("link", { name: "Write to Diego" }).click();
   await expect(page).toHaveURL(/#summit-register$/);
   await expect(page.locator("#summit-register")).toBeInViewport();
@@ -275,5 +276,8 @@ test("on narrow screens the open panel hides the cards it covers", async ({ page
   await page.locator('[data-marker="2"]').click();
   await expect(page.getByRole("dialog")).toBeVisible();
   await stop(page, summitStopIndex);
-  await expect(page.locator(`[data-card="${summitStopIndex}"]`)).toBeHidden();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  const card = page.locator(`[data-card="${summitStopIndex}"]`);
+  await expect(card).toHaveAttribute("data-visible", "true");
+  await expect(card).toBeHidden();
 });
