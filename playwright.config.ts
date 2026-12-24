@@ -8,6 +8,10 @@ const testSite = {
 
 const testOrigin = `http://${testSite.host}:${testSite.port}`;
 const testBaseUrl = `${testOrigin}${testSite.basePath}/`;
+const collectMetrics = Boolean(process.env.CI_METRICS_DIR);
+const build = collectMetrics
+  ? '(echo build >> "$CI_METRICS_DIR/builds" || true) && npm run build:test'
+  : "npm run build:test";
 
 export default defineConfig({
   testDir: "./tests",
@@ -18,7 +22,9 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 2 : 0,
-  reporter: process.env.CI ? "github" : "list",
+  reporter: collectMetrics
+    ? [["github"], ["./scripts/ci/playwright-metrics.mjs"]]
+    : process.env.CI ? "github" : "list",
   use: {
     baseURL: testBaseUrl,
     trace: "retain-on-failure",
@@ -41,7 +47,7 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: "npm run build:test && node scripts/serve-static-export.mjs",
+    command: `${build} && node scripts/serve-static-export.mjs`,
     url: testBaseUrl,
     env: {
       NEXT_PUBLIC_BASE_PATH: testSite.basePath,
