@@ -15,6 +15,19 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  static-checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+
   browser-tests:
     name: ${{ matrix.project }} (${{ matrix.shard }}/4)
     runs-on: ubuntu-24.04
@@ -54,12 +67,6 @@ jobs:
           pactl load-module module-null-sink sink_name=portfolio_ci
           pactl set-default-sink portfolio_ci
           pactl list short sinks
-
-      - name: Typecheck
-        run: npm run typecheck
-
-      - name: Lint
-        run: npm run lint
 
       - name: Test the production static export
         if: github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main'
@@ -101,14 +108,15 @@ jobs:
 
   verify:
     if: always()
-    needs: browser-tests
+    needs: [static-checks, browser-tests]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - name: Require every browser shard to pass
+      - name: Require static checks and every browser shard to pass
         env:
-          RESULT: ${{ needs.browser-tests.result }}
-        run: test "$RESULT" = success
+          STATIC_RESULT: ${{ needs.static-checks.result }}
+          BROWSER_RESULT: ${{ needs.browser-tests.result }}
+        run: test "$STATIC_RESULT" = success && test "$BROWSER_RESULT" = success
 
   build-pages:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
