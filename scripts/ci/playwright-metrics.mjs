@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
+import { caseName, essentialCases } from "./check-coverage.mjs";
 
 function configuration() {
   if (process.env.TEST_WEB3FORMS_KEY) return "mocked-delivery";
@@ -46,6 +47,13 @@ export default class PlaywrightMetrics {
       await writeFile(join(directory, `tests-${randomUUID()}.json`), JSON.stringify(metrics));
     } catch {
       console.warn("Could not save Playwright metrics.");
+    }
+    if (metrics.project === "chromium" && metrics.configuration === "default") {
+      const missed = tests.filter(test => essentialCases.has(caseName(test)) && test.results.at(-1)?.status !== "passed");
+      if (missed.length) {
+        console.error("Essential Chromium tests did not pass:", missed.map(caseName));
+        return { status: "failed" };
+      }
     }
   }
 }

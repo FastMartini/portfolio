@@ -79,6 +79,8 @@ const metrics = {
   commit: GITHUB_SHA,
   event: GITHUB_EVENT_NAME,
   scenario: refresh ? "baseline-refresh" : "full",
+  phase: 1,
+  plannedBuilds: refresh ? 1 : 18,
   complete: warnings.length === 0,
   warnings,
   elapsedMs,

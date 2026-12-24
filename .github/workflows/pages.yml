@@ -27,6 +27,9 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run lint
+      - run: node --test scripts/ci/*.test.mjs
+      - name: Check essential test discovery
+        run: npm test -- --list --project=chromium --reporter=./scripts/ci/check-coverage.mjs
 
   browser-tests:
     name: ${{ matrix.project }} (${{ matrix.shard }}/4)
@@ -165,6 +168,11 @@ jobs:
           name: ci-performance-${{ github.run_attempt }}
           path: ci-performance.json
           if-no-files-found: error
+      - name: Compare verification performance
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/ci/summarize.mjs
 
   build-pages:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
