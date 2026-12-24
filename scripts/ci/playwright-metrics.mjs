@@ -40,6 +40,7 @@ export default class PlaywrightMetrics {
       status: result.status,
       durationMs: result.duration,
       total: tests.length,
+      outcomes: Object.fromEntries(tests.map(test => [test.id, test.outcome()])),
       ...counts,
     };
     try {

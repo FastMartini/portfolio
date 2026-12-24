@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 
-const { GITHUB_RUN_ID, GITHUB_RUN_ATTEMPT, GITHUB_SHA, GITHUB_EVENT_NAME, GITHUB_REF } = process.env;
-const refresh = GITHUB_EVENT_NAME === "workflow_dispatch" && GITHUB_REF !== "refs/heads/main";
+const { GITHUB_RUN_ID, GITHUB_RUN_ATTEMPT, GITHUB_SHA, GITHUB_EVENT_NAME } = process.env;
+const refresh = process.env.CI_REFRESH_BASELINES === "true";
 const warnings = [];
 
 function readJobs() {
@@ -79,7 +79,7 @@ const metrics = {
   commit: GITHUB_SHA,
   event: GITHUB_EVENT_NAME,
   scenario: refresh ? "baseline-refresh" : "full",
-  phase: 1,
+  phase: 2,
   plannedBuilds: refresh ? 1 : 18,
   complete: warnings.length === 0,
   warnings,
