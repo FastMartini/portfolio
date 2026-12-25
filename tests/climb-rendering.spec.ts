@@ -3,7 +3,7 @@ import { openClimb, scrollToClimbStop } from "./helpers/climb";
 import { mountainView } from "../components/climb/mountain/geometry";
 
 for (const theme of ["dark", "light"] as const) {
-test(`native scrolling across the whole route keeps the ${theme} scene painted with a constrained GPU cache`, async ({ browserName, baseURL }, testInfo) => {
+test(`native scrolling across the whole route keeps the ${theme} scene painted with a constrained GPU cache`, { tag: "@detailed" }, async ({ browserName, baseURL }, testInfo) => {
   test.skip(browserName !== "chromium", "GPU cache controls and screencasting require Chromium");
   test.setTimeout(90_000);
   const headed = process.env.SCROLL_BROWSER_HEADED === "1";
@@ -132,7 +132,7 @@ test(`native scrolling across the whole route keeps the ${theme} scene painted w
 }
 
 for (const samplingDelay of [0, 900]) {
-  test(`scrolling keeps sharp artwork and running animations with ${samplingDelay ? "sparse" : "native"} frame samples`, async ({ page }) => {
+  test(`scrolling keeps sharp artwork and running animations with ${samplingDelay ? "sparse" : "native"} frame samples`, { tag: "@detailed" }, async ({ page }) => {
     await openClimb(page);
     await expect(page.locator("#climb")).toHaveAttribute("data-settled", "true", { timeout: 15000 });
     const state = await page.evaluate(async (samplingDelay) => {
@@ -195,7 +195,7 @@ for (const samplingDelay of [0, 900]) {
 // panel interactions can exhaust the test timeout on WebKit's software painter.
 for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 700 }]) {
   for (const stop of [0, 3, 8]) {
-    test(`climber and hit targets align at stop ${stop} after resizing to ${viewport.width}px`, async ({ page }) => {
+    test(`climber and hit targets align at stop ${stop} after resizing to ${viewport.width}px`, { tag: stop === 3 ? [] : "@detailed" }, async ({ page }) => {
       await openClimb(page);
       await page.setViewportSize(viewport);
       await scrollToClimbStop(page, stop);
@@ -224,7 +224,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 700 
   }
 }
 
-test("weather changes do not inherit through the detailed vectors", async ({ page }) => {
+test("weather changes do not inherit through the detailed vectors", { tag: "@detailed" }, async ({ page }) => {
   await openClimb(page, "light");
   await expect(page.locator(".climb-sky")).toHaveCSS("--sky-top", "rgb(231,220,192)");
   expect(await page.locator("svg.mtn").evaluate((svg) => getComputedStyle(svg).getPropertyValue("--sky-top"))).toBe("");

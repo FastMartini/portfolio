@@ -2,10 +2,18 @@ import { summitStopIndex } from "../content/journey";
 import { expect, test } from "@playwright/test";
 import { openClimb, scrollToClimbStop } from "./helpers/climb";
 
+// Changes that cannot affect the scenery keep these five. They cover both themes, both sizes, both ends of the route
+// and the trail rail beside a Waypoint, whose dots and diamonds no other test checks.
+const representative = new Set([
+  "light-trailhead-1440", "dark-trailhead-390", "dark-waypoint-03-1440", "dark-summit-1440", "light-summit-390",
+]);
+
 for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
   for (const theme of ["light", "dark"] as const) {
     for (const [index, name] of [[0, "trailhead"], [4, "waypoint-03"], [7, "waypoint-06"], [summitStopIndex, "summit"]] as const) {
-      test(`illustrated Climb ${theme} snapshot: ${name} at ${viewport.width}px`, async ({ page }) => {
+      test(`illustrated Climb ${theme} snapshot: ${name} at ${viewport.width}px`, {
+        tag: representative.has(`${theme}-${name}-${viewport.width}`) ? [] : "@detailed",
+      }, async ({ page }) => {
         await page.setViewportSize(viewport);
         // Choose the application theme explicitly; device preference is independent.
         await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "light" });

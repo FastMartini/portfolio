@@ -35,6 +35,14 @@ const climbFiles = new RegExp("^components/climb/(" + [
   "mountain/.+\\.ts",
 ].join("|") + ")$");
 
+// Climb and theme files that cannot change the scenery, its snapshots or its animation timing. These skip the
+// tests tagged @detailed. UI colors stay out of the scenery, so the theme's color tokens belong here too.
+const interfaceFiles = new RegExp("^(" + [
+  "components/climb/((SceneRecovery|TeachingCarousel|TrailRail|WaypointPanel)\\.tsx|(hud|teaching-carousel)\\.ts|teaching-carousel\\.css)",
+  "components/theme/(ThemeToggle\\.tsx|(prepaint|ui-tokens)\\.ts|tokens\\.json)",
+  "app/theme\\.css",
+].join("|") + ")$");
+
 function areaFor(path) {
   if (/^(README|AGENTS|GLOSSARY)\.md$|^docs\/.+\.md$/.test(path)) return "docs";
   if (/^\.github\/workflows\/.+\.ya?ml$/.test(path)) return "workflow";
@@ -55,11 +63,12 @@ function areaFor(path) {
 // The caller adds the essential Chromium cases separately, and uses all discovered cases for full runs.
 export function selectChanges(paths, cosmetic = false) {
   if (!paths?.length) {
-    return { areas: [], reasons: ["Missing or incomplete change list"], full: true, suites: [] };
+    return { areas: [], reasons: ["Missing or incomplete change list"], full: true, detailed: true, suites: [] };
   }
 
   const areas = [...new Set(paths.map(areaFor))].sort();
   const full = areas.some(area => !(area === "workflow" && cosmetic) && !Object.hasOwn(suitesByArea, area));
+  const detailed = full || paths.some(path => ["climb", "theme"].includes(areaFor(path)) && !interfaceFiles.test(path));
   const reasons = areas.map(area => {
     if (area === "shared") return "Shared or unrecognized files require full coverage";
     if (area === "workflow") return cosmetic ? "Validate cosmetic workflow edits" : "Workflow changes require full coverage";
@@ -67,5 +76,5 @@ export function selectChanges(paths, cosmetic = false) {
     return `Run checks for ${area} changes`;
   });
   const suites = full ? [] : [...new Set(areas.flatMap(area => suitesByArea[area] ?? []))].sort();
-  return { areas, reasons, full, suites: suites.map(name => `${name}.spec.ts`) };
+  return { areas, reasons, full, detailed, suites: suites.map(name => `${name}.spec.ts`) };
 }
