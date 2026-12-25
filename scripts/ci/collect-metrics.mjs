@@ -79,7 +79,7 @@ const metrics = {
   commit: GITHUB_SHA,
   event: GITHUB_EVENT_NAME,
   scenario: process.env.CI_MODE,
-  phase: 5,
+  phase: 6,
   plannedBuilds: exports.length,
   complete: warnings.length === 0,
   warnings,
