@@ -32,6 +32,10 @@ export function selectionPlan(paths, projects, cosmetic = false) {
       if (extra && plan.suites.includes(extra) && !selected.length) {
         throw new Error(`Missing ${configuration} tests in ${project.title}`);
       }
+      if (smoke && !extra && project.title === "chromium" &&
+        new Set(selected.map(caseName).filter(name => essentialCases.has(name))).size !== essentialCases.size) {
+        throw new Error("Missing essential Chromium tests");
+      }
       groups.push({
         project: project.title, configuration, suites, ids: selected.map(test => test.id),
         // Lines for Playwright's --test-list, which accepts whole files or single tests.

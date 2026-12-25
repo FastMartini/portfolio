@@ -40,7 +40,8 @@ test("combine both sides of renames, retain docs and deduplicate suites", () => 
 test("uncertain or shared changes take precedence over feature selections", () => {
   for (const path of [".github/workflows/pages.yml", "package-lock.json", "content/journey.ts",
     "app/page.tsx", "tests/helpers/climb.ts", "scripts/ci/select.mjs", "app/work/new/page.mdx",
-    "public/README.md", "unmapped", "components/about/wheel.ts", "components/about/about.css"]) {
+    "public/README.md", "unmapped", "components/about/wheel.ts", "components/about/about.css",
+    "components/climb/Climb.tsx", "components/climb/climb.css", "components/climb/audio/profile.ts"]) {
     const plan = selectChanges(["content/about.ts", path]);
     assert.equal(plan.full, true, path);
     assert.ok(plan.reasons.some(reason => reason.includes("full coverage")));
@@ -70,6 +71,11 @@ test("reject a browser missing the selected delivery cases", () => {
   const firefox = { title: "firefox-adaptive", allTests: () => chromium.allTests()
     .filter(test => test.location.file !== "summit-delivery.spec.ts") };
   assert.throws(() => selectionPlan(["content/contact.ts"], [chromium, firefox]), /mocked-delivery tests in firefox/);
+});
+
+test("reject a selection missing an essential case", () => {
+  const partial = { ...chromium, allTests: () => chromium.allTests().slice(1) };
+  assert.throws(() => selectionPlan(["content/about.ts"], [partial]), /Missing essential Chromium tests/);
 });
 
 test("count distinct builds and reject missing discovery", () => {

@@ -23,6 +23,8 @@ function areaFor(path) {
   // The trail, wheel and about.css in this folder also affect the rest of List View, so they stay shared.
   if (/^components\/about\/(About\.tsx|PhotoRing\.tsx|ring\.ts)$|^public\/about\/|^content\/about\.ts$/.test(path)) return "about";
   if (/^components\/summit\/|^content\/contact\.ts$/.test(path)) return "summit";
+  // These also affect List View: the wrapper, view switch, sound, inline Case Studies and their styles.
+  if (/^components\/climb\/((Climb|ViewToggle|AmbientSound|CaseStudies)\.tsx|climb\.css|audio\/)/.test(path)) return "shared";
   if (path.startsWith("components/climb/")) return "climb";
   if (path.startsWith("components/theme/") || path === "app/theme.css") return "theme";
   if (/^public\/resume\/[^/]+\.pdf$/.test(path)) return "resume";
