@@ -10,6 +10,8 @@
 /test-results/
 /test-exports/
 /ci-metrics/
+/selection.json
+/test-list.txt
 
 # local files
 .DS_Store

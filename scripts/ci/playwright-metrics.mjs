@@ -50,6 +50,11 @@ export default class PlaywrightMetrics {
     } catch {
       console.warn("Could not save Playwright metrics.");
     }
+    const expected = Number(process.env.CI_EXPECTED_TESTS);
+    if (expected && metrics.configuration === "default" && tests.length !== expected) {
+      console.error(`The plan selected ${expected} tests, but Playwright found ${tests.length}.`);
+      return { status: "failed" };
+    }
     if (metrics.project === "chromium" && metrics.configuration === "default") {
       const missed = tests.filter(test => essentialCases.has(caseName(test)) && test.results.at(-1)?.status !== "passed");
       if (missed.length) {

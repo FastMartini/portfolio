@@ -53,7 +53,7 @@ const chromium = {
   allTests: () => [...essentialCases, ...[...available].filter(file => file.endsWith(".spec.ts")).map(file => file + ": other")]
     .map(id => {
       const [file, title] = id.split(": ");
-      return { id, title, location: { file } };
+      return { id, title, location: { file }, titlePath: () => ["", "chromium", file, title] };
     }),
 };
 

@@ -65,8 +65,8 @@ export function renderReport(current, history, baseline) {
   });
   const recent = prior.slice(0, 10);
   const previous = prior.filter(run => run.phase === current.phase - 1).slice(0, 10);
-  // Lightweight runs compare against the full suite they replace.
-  const original = comparable(baseline) || (baseline && current.scenario === "lightweight") ? baseline : null;
+  // Narrower pull request runs compare against the full suite they replace.
+  const original = baseline && current.scenario !== "baseline-refresh" ? baseline : null;
   const lines = [
     "## CI performance",
     "",

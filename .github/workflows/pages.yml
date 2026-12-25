@@ -29,14 +29,17 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
-      lightweight: ${{ steps.plan.outputs.lightweight }}
+      mode: ${{ steps.plan.outputs.mode }}
+      jobs: ${{ steps.plan.outputs.jobs }}
+      exports: ${{ steps.plan.outputs.exports }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Decide whether this change needs browser tests
+      - name: Decide which browser tests this change needs
         id: plan
         env:
+          DISPATCH_MODE: ${{ inputs.mode }}
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: node scripts/ci/plan.mjs
@@ -92,7 +95,7 @@ jobs:
 
   build-exports:
     needs: plan
-    if: needs.plan.outputs.lightweight == 'false'
+    if: needs.plan.outputs.mode != 'lightweight'
     env:
       CI_METRICS_DIR: ci-metrics
     runs-on: ubuntu-24.04
@@ -106,7 +109,7 @@ jobs:
       - run: npm ci
       - run: mkdir -p "$CI_METRICS_DIR"
       - name: Build each test configuration once
-        run: node scripts/ci/build-exports.mjs test-exports ${{ inputs.mode == 'refresh-baselines' && 'default' || 'default domain-root mocked-delivery' }}
+        run: node scripts/ci/build-exports.mjs test-exports ${{ needs.plan.outputs.exports }}
       - uses: actions/upload-artifact@v4
         with:
           name: test-exports
@@ -124,8 +127,8 @@ jobs:
 
   browser-tests:
     needs: plan
-    if: needs.plan.outputs.lightweight == 'false'
-    name: ${{ matrix.project }} (${{ matrix.shard }}/4)
+    if: needs.plan.outputs.mode != 'lightweight'
+    name: ${{ matrix.project }} (${{ matrix.shard }}/${{ matrix.shards }})
     env:
       CI_METRICS_DIR: ci-metrics
       CI_EXPORTS_DIR: test-exports
@@ -137,8 +140,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        project: ${{ fromJSON(inputs.mode == 'refresh-baselines' && '["chromium"]' || '["chromium", "firefox-adaptive", "webkit-adaptive"]') }}
-        shard: ${{ fromJSON(inputs.mode == 'refresh-baselines' && '[1]' || '[1, 2, 3, 4]') }}
+        include: ${{ fromJSON(needs.plan.outputs.jobs) }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -185,10 +187,15 @@ jobs:
 
       - name: Test the production static export
         if: inputs.mode != 'refresh-baselines'
-        run: npm test -- --project=${{ matrix.project }} --shard=${{ matrix.shard }}/4
+        env:
+          TESTS: ${{ matrix.tests }}
+          CI_EXPECTED_TESTS: ${{ matrix.count }}
+        run: |
+          printf '%s\n' "$TESTS" > test-list.txt
+          npm test -- --project=${{ matrix.project }} --shard=${{ matrix.shard }}/${{ matrix.shards }} ${TESTS:+--test-list=test-list.txt}
 
       - name: Verify custom-domain metadata and routing without a project base path
-        if: matrix.shard == 4 && inputs.mode != 'refresh-baselines'
+        if: contains(matrix.configurations, 'domain-root')
         run: npm test -- tests/discoverability.spec.ts --project=${{ matrix.project }}
         env:
           TEST_SITE_BASE_PATH: ""
@@ -200,7 +207,7 @@ jobs:
         run: npm test -- tests/ascent.spec.ts tests/climb-visual.spec.ts --grep snapshot --update-snapshots=all
 
       - name: Verify contact delivery with a mocked Web3Forms endpoint
-        if: matrix.shard == 4 && inputs.mode != 'refresh-baselines'
+        if: contains(matrix.configurations, 'mocked-delivery')
         run: npm run test:contact-delivery -- --project=${{ matrix.project }}
 
       - name: Upload browser metrics
@@ -273,8 +280,9 @@ jobs:
           name: selection
       - run: node scripts/ci/collect-metrics.mjs
         env:
-          CI_REFRESH_BASELINES: ${{ inputs.mode == 'refresh-baselines' }}
-          CI_LIGHTWEIGHT: ${{ needs.plan.outputs.lightweight }}
+          CI_MODE: ${{ needs.plan.outputs.mode }}
+          CI_JOBS: ${{ needs.plan.outputs.jobs }}
+          CI_EXPORTS: ${{ needs.plan.outputs.exports }}
       - uses: actions/upload-artifact@v4
         with:
           name: ci-performance-${{ github.run_attempt }}
@@ -286,7 +294,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/ci/summarize.mjs
       - name: Compare the proposal with browser results
-        if: always() && github.event_name == 'pull_request' && needs.plan.outputs.lightweight == 'false'
+        if: always() && github.event_name == 'pull_request' && needs.plan.outputs.mode == 'full'
         run: node scripts/ci/compare-selection.mjs
 
   build-pages:

@@ -1,8 +1,8 @@
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 
 const { GITHUB_RUN_ID, GITHUB_RUN_ATTEMPT, GITHUB_SHA, GITHUB_EVENT_NAME } = process.env;
-const refresh = process.env.CI_REFRESH_BASELINES === "true";
-const lightweight = process.env.CI_LIGHTWEIGHT === "true";
+const planned = JSON.parse(process.env.CI_JOBS || "[]");
+const exports = (process.env.CI_EXPORTS || "").split(" ").filter(Boolean);
 const warnings = [];
 
 function readJobs() {
@@ -25,12 +25,12 @@ function readSample(directory, name) {
 
 const tests = { total: 0, passed: 0, failed: 0, skipped: 0, flaky: 0, interrupted: 0, retries: 0 };
 const browsers = [];
-const builds = lightweight ? 0 : readSample(`samples/metrics-${GITHUB_RUN_ATTEMPT}-exports`, "builds")?.split("\n").length ?? null;
+const builds = !planned.length ? 0 : readSample(`samples/metrics-${GITHUB_RUN_ATTEMPT}-exports`, "builds")?.split("\n").length ?? null;
 const jobs = [];
 for (const job of readJobs()) {
   const match = job.name.match(/^(.+) \((\d+)\/\d+\)$/);
   if (!match && !["plan", "static-checks", "build-exports"].includes(job.name)) continue;
-  if (lightweight && job.conclusion === "skipped") continue;
+  if (!planned.length && job.conclusion === "skipped") continue;
   const start = Date.parse(job.started_at);
   const end = Date.parse(job.completed_at);
   if (!Number.isFinite(end - start)) warnings.push("Incomplete timing for " + job.name);
@@ -57,7 +57,7 @@ for (const job of readJobs()) {
   } catch {
     warnings.push("Incomplete Playwright data for " + job.name);
   }
-  const expected = !refresh && shard === "4" ? ["default", "domain-root", "mocked-delivery"] : ["default"];
+  const expected = planned.find(entry => entry.project === project && entry.shard === Number(shard))?.configurations ?? [];
   if (reports.length !== expected.length ||
       expected.some(config => !reports.some(report => report.configuration === config && report.project === project))) {
     warnings.push("Unexpected test reports for " + job.name);
@@ -65,7 +65,7 @@ for (const job of readJobs()) {
   browsers.push({ project, shard, npmCacheHit: cache ? cache === "true" : null, reports });
 }
 
-if (browsers.length !== (lightweight ? 0 : refresh ? 1 : 12) || jobs.length !== browsers.length + (lightweight ? 2 : 3)) {
+if (browsers.length !== planned.length || jobs.length !== planned.length + (planned.length ? 3 : 2)) {
   warnings.push("Partial verification job set");
 }
 
@@ -78,9 +78,9 @@ const metrics = {
   attempt: Number(GITHUB_RUN_ATTEMPT),
   commit: GITHUB_SHA,
   event: GITHUB_EVENT_NAME,
-  scenario: lightweight ? "lightweight" : refresh ? "baseline-refresh" : "full",
-  phase: 4,
-  plannedBuilds: lightweight ? 0 : refresh ? 1 : 3,
+  scenario: process.env.CI_MODE,
+  phase: 5,
+  plannedBuilds: exports.length,
   complete: warnings.length === 0,
   warnings,
   elapsedMs,
