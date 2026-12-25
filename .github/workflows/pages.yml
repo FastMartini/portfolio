@@ -201,15 +201,17 @@ jobs:
 
   verify:
     if: always()
-    needs: [static-checks, browser-tests]
+    needs: [static-checks, build-exports, browser-tests]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - name: Require static checks and every browser shard to pass
+      # A rerun can fetch the previous attempt's export, so a failed build must also block here.
+      - name: Require static checks, test exports and every browser shard to pass
         env:
           STATIC_RESULT: ${{ needs.static-checks.result }}
+          EXPORTS_RESULT: ${{ needs.build-exports.result }}
           BROWSER_RESULT: ${{ needs.browser-tests.result }}
-        run: test "$STATIC_RESULT" = success && test "$BROWSER_RESULT" = success
+        run: test "$STATIC_RESULT" = success && test "$EXPORTS_RESULT" = success && test "$BROWSER_RESULT" = success
 
   collect-metrics:
     if: always()
