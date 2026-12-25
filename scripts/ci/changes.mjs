@@ -43,7 +43,7 @@ export function planMode(paths, cosmetic) {
 const configurations = ["default", "domain-root", "mocked-delivery"];
 
 // Climb tests run longer than most. With these limits, a Climb run should finish no later than a full run.
-const testsPerJob = project => project === "chromium" ? 120 : 60;
+const testsPerJob = project => project === "chromium" ? 100 : 60;
 
 // Describe the browser jobs for a run. The last shard for each browser also runs the extra configurations.
 export function browserJobs(mode, groups = []) {
