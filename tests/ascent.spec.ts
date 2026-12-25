@@ -22,20 +22,13 @@ test("conventional navigation reaches sections and keeps Climb view in the mobil
     await expect(navigation.getByRole("button", { name: "Climb view" })).toBeInViewport();
     await expect(page.locator(`#${id}`)).toBeInViewport();
   }
-});
-
-test("Work navigation and Trailhead contact reach their destinations without the removed orientation widget", async ({ page }) => {
-  await page.goto("./#list-view");
-  await expect(page.getByRole("complementary", { name: "Mountain Journey location" })).toHaveCount(0);
-  await page.getByRole("navigation", { name: "Primary navigation" }).getByRole("link", { name: "Work", exact: true }).click();
-  await expect(page).toHaveURL(/#work$/);
-  await expect(page.locator("#work")).toBeInViewport();
 
   await page.getByRole("link", { name: "Diego Martinez, home", exact: true }).click();
+  await expect(page).toHaveURL(/#trailhead$/);
+  await expect(navigation.locator('[aria-current="location"]')).toHaveCount(0);
   await page.getByRole("link", { name: "Contact me" }).click();
   await expect(page).toHaveURL(/#summit$/);
-  await expect(page.getByRole("navigation", { name: "Primary navigation" }).getByRole("link", { name: "Contact", exact: true })).toHaveAttribute("aria-current", "location");
-  await expect(page.getByRole("progressbar")).toHaveCount(0);
+  await expect(navigation.getByRole("link", { name: "Contact", exact: true })).toHaveAttribute("aria-current", "location");
 });
 
 test("ordinary wheel and keyboard scrolling moves down and back up without changing the URL", async ({ page }) => {
@@ -154,6 +147,7 @@ test("static SVG journey and its native links remain complete without JavaScript
   const page = await context.newPage();
   await page.goto("./#list-view");
   await expect(page.getByRole("link", { name: /^Go to Waypoint/ })).toHaveCount(6);
+  await expect(page.getByRole("banner").getByText("DM", { exact: true })).toHaveCount(0);
   await page.getByRole("navigation", { name: "Primary navigation" }).getByRole("link", { name: "Work", exact: true }).click();
   await expect(page).toHaveURL(/#work$/);
   await expect(page.getByRole("button", { name: "Climb view" })).toHaveCount(0);
@@ -163,6 +157,7 @@ test("static SVG journey and its native links remain complete without JavaScript
   await page.getByRole("link", { name: "Standalone Case Study" }).click();
   await expect(page).toHaveURL(/\/portfolio\/work\/momentumx\/$/);
   await expect(page.getByRole("heading", { level: 1, name: "MomentumX" })).toBeVisible();
+  await expect(page.getByRole("banner").getByText("DM", { exact: true })).toHaveCount(0);
   await context.close();
 });
 

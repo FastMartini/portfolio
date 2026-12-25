@@ -96,6 +96,8 @@ test("portfolio remains complete without client-side JavaScript", async ({
   await expect(page.getByRole("button", { name: /résumé/i })).toHaveCount(0);
   await expect(page.getByRole("form", { name: "Sign the summit register" })).toBeVisible();
   await expect(page.locator("audio")).toHaveCount(0);
+  await expect(page.locator("#climb")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Climb view" })).toHaveCount(0);
 
   await context.close();
 });

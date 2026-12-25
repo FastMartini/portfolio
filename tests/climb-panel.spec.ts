@@ -166,7 +166,12 @@ test("each marker and its Landmark open canonical Waypoint content and return fo
     await expect(panel.locator("#panel-title")).toHaveText(waypoint.name);
     await panel.getByRole("button", { name: "Close panel" }).click();
     await expect(marker).toBeFocused();
+    await marker.click();
+    await expect(panel.locator("#panel-title")).toHaveText(waypoint.name);
+    await panel.getByRole("button", { name: "Close panel" }).click();
+    await expect(panel).toBeHidden();
   }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
 });
 
 test("visible markers tab in Waypoint order; offscreen markers are not tab stops", async ({ page }) => {
