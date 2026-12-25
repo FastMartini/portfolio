@@ -12,7 +12,7 @@ for (const [path, area, required] of [
   ["components/about/PhotoRing.tsx", "about", ["about-redesign", "about-interaction", "ascent", "base-camp-gallery", "external-links"]],
   ["content/contact.ts", "summit", ["ascent", "summit-register", "summit-delivery"]],
   ["components/climb/weather.ts", "climb", ["climb-panel", "climb-audio", "climb-rendering", "climb-visual", "climb-adaptive", "summit-register", "theme"]],
-  ["app/theme.css", "theme", ["theme", "ascent", "climb-visual", "about-redesign", "summit-register"]],
+  ["app/theme.css", "theme", ["theme", "ascent", "climb-visual", "about-redesign", "home-navigation", "summit-register"]],
   ["public/resume/cv.pdf", "resume", ["portfolio", "home-navigation"]],
   ...["momentumx", "veritas", "membership-inference-attack"].map(study =>
     [`app/work/${study}/page.mdx`, study, [study.replace("-attack", ""), "discoverability"]]),

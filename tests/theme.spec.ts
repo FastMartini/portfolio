@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
+import { waypoints } from "../content/waypoints";
 import { scrollToClimbStop } from "./helpers/climb";
 
 const ground = { dark: "rgb(26, 33, 29)", light: "rgb(243, 238, 221)" };
@@ -317,3 +318,26 @@ for (const width of [320, 390, 901, 1280]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
   });
 }
+
+test("reduced-motion List View keeps canonical content and accessible reading surfaces", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "light" });
+  await page.goto("./");
+  await expect(page.locator("#list-view")).toBeVisible();
+  expect(await page.locator("[data-waypoint-slug]").evaluateAll((nodes) =>
+    nodes.map((node) => node.getAttribute("data-waypoint-slug")))).toEqual(waypoints.map((waypoint) => waypoint.slug));
+  for (const waypoint of waypoints) {
+    if (!("caseStudyHref" in waypoint)) continue;
+    await expect(page.locator(`#${waypoint.slug}`).getByRole("link", { name: "Read case study" })).toHaveAttribute("href", `#case-${waypoint.slug}`);
+  }
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme });
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+    await expect(page.locator(".climb-list")).toHaveCSS("color", "rgb(31, 38, 33)");
+    await expect(page.locator(".site-header")).toHaveCSS("color", "rgb(31, 38, 33)");
+    // Browser appearance changes must leave inherited reading colors intact.
+    for (const text of await page.locator(".site-header a, .site-header span").all()) {
+      await expect(text).toHaveCSS("color", "rgb(31, 38, 33)");
+    }
+    expect((await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze()).violations).toEqual([]);
+  }
+});

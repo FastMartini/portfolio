@@ -15,8 +15,8 @@ const suitesByArea = {
   // Suites that switch themes or check contrast. theme covers every standalone Case Study.
   theme: [
     "about-interaction", "about-redesign", "ascent", "base-camp-gallery", "climb-behavior", "climb-panel",
-    "climb-rendering", "climb-review", "climb-transition", "climb-visual", "feather-splash", "list-transition",
-    "portfolio", "summit-register", "theme", "trailhead-hero",
+    "climb-rendering", "climb-review", "climb-transition", "climb-visual", "feather-splash", "home-navigation",
+    "list-transition", "portfolio", "summit-register", "theme", "trailhead-hero",
   ],
   resume: ["home-navigation", "portfolio"],
   momentumx: ["momentumx", "discoverability"],
