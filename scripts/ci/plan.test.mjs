@@ -10,7 +10,7 @@ test("skip browsers only for documentation and cosmetic workflow edits", () => {
   for (const paths of [["README.md"], ["docs/adr/0001.md", "GLOSSARY.md"]]) assert.equal(planMode(paths, false), "lightweight");
   assert.equal(planMode([workflow, "README.md"], true), "lightweight");
   assert.equal(planMode([workflow, "README.md"], false), "full");
-  for (const path of ["public/README.md", "docs/image.png", "content/contact.ts", "public/resume/cv.pdf",
+  for (const path of ["public/README.md", "docs/image.png", "content/journey.ts", "public/resume/cv.pdf",
     "app/work/veritas/page.mdx", "scripts/ci/plan.mjs", "unknown"]) {
     assert.equal(planMode(["README.md", path], true), "full", path);
   }
@@ -20,7 +20,8 @@ test("skip browsers only for documentation and cosmetic workflow edits", () => {
 test("target only validated areas and describe their browser jobs", () => {
   assert.equal(planMode(["content/about.ts", "README.md"], false), "targeted-about");
   assert.equal(planMode(["content/about.ts", workflow], true), "targeted-about");
-  for (const path of [workflow, "content/contact.ts", "app/globals.css", "tests/about-redesign.spec.ts"]) {
+  assert.equal(planMode(["content/about.ts", "content/contact.ts"], false), "targeted-about-summit");
+  for (const path of [workflow, "components/climb/weather.ts", "app/globals.css", "tests/about-redesign.spec.ts"]) {
     assert.equal(planMode(["content/about.ts", path], false), "full", path);
   }
   const group = (project, configuration, tests) => ({ project, configuration, tests, ids: tests });
