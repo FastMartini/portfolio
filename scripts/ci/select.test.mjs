@@ -10,7 +10,7 @@ const available = new Set(readdirSync(new URL("../../tests/", import.meta.url)))
 for (const [path, area, required] of [
   ["docs/adr/removed.md", "docs", []],
   ["components/about/PhotoRing.tsx", "about", ["about-redesign", "about-interaction", "ascent", "base-camp-gallery", "external-links"]],
-  ["content/contact.ts", "summit", ["summit-register", "summit-delivery"]],
+  ["content/contact.ts", "summit", ["ascent", "summit-register", "summit-delivery"]],
   ["components/climb/weather.ts", "climb", ["climb-panel", "climb-audio", "climb-rendering", "climb-visual", "climb-adaptive"]],
   ["app/theme.css", "theme", ["theme", "ascent", "climb-visual"]],
   ["public/resume/cv.pdf", "resume", ["portfolio", "home-navigation"]],

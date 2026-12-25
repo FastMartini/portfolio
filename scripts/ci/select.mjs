@@ -2,7 +2,8 @@ const suitesByArea = {
   docs: [],
   // Deliberate About regressions failed ascent and external-links in a full run, so both belong here.
   about: ["about-interaction", "about-redesign", "ascent", "base-camp-gallery", "external-links", "portfolio"],
-  summit: ["summit-register", "summit-delivery", "home-navigation", "external-links"],
+  // The Summit artwork, contour and snapshot tests are in ascent.
+  summit: ["ascent", "external-links", "home-navigation", "summit-delivery", "summit-register"],
   climb: [
     "climb-adaptive", "climb-audio", "climb-behavior", "climb-content", "climb-landmarks",
     "climb-mountain", "climb-panel", "climb-rendering", "climb-review", "climb-transition",
