@@ -6,8 +6,11 @@ import { fileURLToPath } from "node:url";
 // Return the local link targets in a Markdown document that do not exist.
 export function brokenLinks(document, source, exists = existsSync) {
   const prose = source.replace(/^( *)(`{3,}|~{3,}).*?^ *\2/gms, "").replace(/`[^`\n]*`/g, "");
-  const links = [...prose.matchAll(/\]\(\s*<?([^\s)>]+)/g), ...prose.matchAll(/^ {0,3}\[[^\]]+\]:\s*<?([^\s>]+)/gm)];
-  return links.map(match => match[1]).filter(link => {
+  const links = [
+    ...prose.matchAll(/\]\(\s*(?:<([^>\n]+)>|([^\s)]+))/g),
+    ...prose.matchAll(/^ {0,3}\[[^\]]+\]:\s*(?:<([^>\n]+)>|(\S+))/gm),
+  ];
+  return links.map(match => match[1] ?? match[2]).filter(link => {
     if (/^([a-z][a-z\d+.-]*:|\/\/|#)/i.test(link)) return false;
     const path = decodeURIComponent(link.replace(/[?#].*$/, ""));
     return !exists(path.startsWith("/") ? path.slice(1) : join(dirname(document), path));

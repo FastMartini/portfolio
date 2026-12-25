@@ -41,9 +41,9 @@ test("find links to moved or deleted files", () => {
   const files = new Set(["docs/adr/0002.md", "docs/a b.md", "README.md"]);
   const source = [
     "[ok](./0002.md#why) [root](/README.md) [web](https://example.com/x.md) [here](#top) [space](../a%20b.md)",
-    "[moved](./0001.md) ![image](../missing.png)", "[ref]: ../gone.md", "`[code](nope.md)`",
+    "[ok](<../a b.md>) [spaced](<../a c.md>)", "[moved](./0001.md) ![image](../missing.png)", "[ref]: ../gone.md", "`[code](nope.md)`",
     "```md", "[example](nope.md)", "```",
   ].join("\n");
   assert.deepEqual(brokenLinks("docs/adr/0003.md", source, path => files.has(path)),
-    ["./0001.md", "../missing.png", "../gone.md"]);
+    ["../a c.md", "./0001.md", "../missing.png", "../gone.md"]);
 });

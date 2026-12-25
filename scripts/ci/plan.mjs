@@ -7,7 +7,11 @@ const { GITHUB_EVENT_NAME, GITHUB_OUTPUT, PR_BASE_SHA, PR_HEAD_SHA } = process.e
 const paths = GITHUB_EVENT_NAME === "pull_request" ? changedPaths(PR_BASE_SHA, PR_HEAD_SHA) : null;
 let result = lightweight(paths, true);
 if (result && paths.some(path => path.startsWith(".github/workflows/"))) {
-  execFileSync("npm", ["ci", "--ignore-scripts"], { stdio: "inherit" });
+  try {
+    execFileSync("npm", ["ci", "--ignore-scripts"], { stdio: "inherit" });
+  } catch {
+    console.warn("::warning::Could not install the workflow parser.");
+  }
   result = lightweight(paths, await onlyCosmeticWorkflows(paths, PR_BASE_SHA, PR_HEAD_SHA));
 }
 appendFileSync(GITHUB_OUTPUT, `lightweight=${result}\n`);

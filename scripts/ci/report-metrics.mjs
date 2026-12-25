@@ -65,11 +65,12 @@ export function renderReport(current, history, baseline) {
   });
   const recent = prior.slice(0, 10);
   const previous = prior.filter(run => run.phase === current.phase - 1).slice(0, 10);
-  const original = comparable(baseline) ? baseline : null;
+  // Lightweight runs compare against the full suite they replace.
+  const original = comparable(baseline) || (baseline && current.scenario === "lightweight") ? baseline : null;
   const lines = [
     "## CI performance",
     "",
-    `| Metric | Current | Original | Previous phase median (n=${previous.length}) | Recent median (n=${recent.length}) |`,
+    `| Metric | Current | Original full run | Previous phase median (n=${previous.length}) | Recent median (n=${recent.length}) |`,
     "| --- | ---: | ---: | ---: | ---: |",
   ];
   for (const [name, read] of metrics) {
