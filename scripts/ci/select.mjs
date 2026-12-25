@@ -9,6 +9,8 @@ const suitesByArea = {
     "climb-mountain", "climb-panel", "climb-rendering", "climb-review", "climb-transition",
     "climb-trees", "climb-viewport", "climb-visual", "home-navigation", "base-camp-gallery",
     "list-transition",
+    // These open Climb too. A deliberate Climb regression failed theme in a full run.
+    "portfolio", "theme", "trailhead-photo",
   ],
   theme: ["theme", "ascent", "climb-visual", "about-interaction", "climb-behavior"],
   resume: ["home-navigation", "portfolio"],
@@ -23,8 +25,9 @@ function areaFor(path) {
   // The trail, wheel and about.css in this folder also affect the rest of List View, so they stay shared.
   if (/^components\/about\/(About\.tsx|PhotoRing\.tsx|ring\.ts)$|^public\/about\/|^content\/about\.ts$/.test(path)) return "about";
   if (/^components\/summit\/|^content\/contact\.ts$/.test(path)) return "summit";
-  // These also affect List View: the wrapper, view switch, sound, inline Case Studies and their styles.
-  if (/^components\/climb\/((Climb|ViewToggle|AmbientSound|CaseStudies)\.tsx|climb\.css|audio\/)/.test(path)) return "shared";
+  // The wrapper, view switch, sound, inline Case Studies and climb.css also affect List View.
+  // StopCards shows About, contact and résumé content.
+  if (/^components\/climb\/((Climb|ViewToggle|AmbientSound|CaseStudies|StopCards)\.tsx|climb\.css|audio\/)/.test(path)) return "shared";
   if (path.startsWith("components/climb/")) return "climb";
   if (path.startsWith("components/theme/") || path === "app/theme.css") return "theme";
   if (/^public\/resume\/[^/]+\.pdf$/.test(path)) return "resume";
