@@ -15,7 +15,7 @@ for (const [path, area, required] of [
   ["app/theme.css", "theme", ["theme", "ascent", "climb-visual", "about-redesign", "home-navigation", "summit-register"]],
   ["public/resume/cv.pdf", "resume", ["portfolio", "home-navigation"]],
   ...["momentumx", "veritas", "membership-inference-attack"].map(study =>
-    [`app/work/${study}/page.mdx`, study, [study.replace("-attack", ""), "discoverability", "climb-panel", "external-links", "portfolio", "theme"]]),
+    [`app/work/${study}/page.mdx`, study, [study.replace("-attack", ""), "discoverability", "climb-behavior", "climb-panel", "external-links", "portfolio", "theme"]]),
 ]) {
   test(`isolated ${area} uses existing suites`, () => {
     const plan = selectChanges([path]);

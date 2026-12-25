@@ -1,6 +1,6 @@
 const caseStudies = ["membership-inference-attack", "momentumx", "veritas"];
 // Case Studies also appear in List View and in Climb panels.
-const caseStudySuites = ["climb-panel", "discoverability", "external-links", "portfolio", "theme"];
+const caseStudySuites = ["climb-behavior", "climb-panel", "discoverability", "external-links", "portfolio", "theme"];
 
 const suitesByArea = {
   docs: [],
