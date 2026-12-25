@@ -55,9 +55,13 @@ function budgets(current, recent, original) {
   return checks;
 }
 
+// Narrower pull request runs also compare with the full suite they replace.
+export function replacedScenario(run) {
+  return run.scenario === "baseline-refresh" ? run.scenario : "full";
+}
+
 export function renderReport(current, history, baseline) {
-  // Narrower pull request runs also compare with the full suite they replace.
-  const replaced = current.scenario === "baseline-refresh" ? current.scenario : "full";
+  const replaced = replacedScenario(current);
   const usable = run => run?.complete === true && [current.scenario, replaced].includes(run.scenario);
   const seen = new Set([String(current.runId)]);
   const prior = history.filter(run => {
