@@ -17,6 +17,12 @@ test("a cold start shows scope and distinguishes zero references from missing hi
   assert.match(renderReport(run, [], null), /Elapsed time growth.*unavailable/);
 });
 
+test("compare a lightweight run with the original full run", () => {
+  const light = { ...run, scenario: "lightweight", runnerMinutes: 2, browsers: [] };
+  assert.match(renderReport(light, [], { ...run, scenario: "full" }), /Runner minutes \| 2 \| 100 \(-98.0%\)/);
+  assert.match(renderReport({ ...run, scenario: "baseline-refresh" }, [], run), /Runner minutes \| 100 \| unavailable/);
+});
+
 test("compare prior phases and ten recent runs without double counting retries or mixing scenarios", () => {
   const history = Array.from({ length: 12 }, (_, index) => ({
     ...run, runId: String(19 - index), phase: index < 10 ? 2 : 1,

@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { readdirSync } from "node:fs";
 import test from "node:test";
 import { selectChanges } from "./select.mjs";
-import { changedPaths, selectionPlan } from "./selection-report.mjs";
+import { changedPaths } from "./changes.mjs";
+import { selectionPlan } from "./selection-report.mjs";
 import { essentialCases } from "./check-coverage.mjs";
 
 const available = new Set(readdirSync(new URL("../../tests/", import.meta.url)));

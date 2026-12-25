@@ -1,33 +1,8 @@
-import { execFileSync } from "node:child_process";
 import { appendFileSync, writeFileSync } from "node:fs";
 import { basename } from "node:path";
 import { caseName, essentialCases } from "./check-coverage.mjs";
+import { changedPaths, lightweight, onlyCosmeticWorkflows } from "./changes.mjs";
 import { selectChanges } from "./select.mjs";
-import { cosmeticWorkflow } from "./cosmetic.mjs";
-
-function onlyCosmeticWorkflows(paths, base, head) {
-  const workflows = paths?.filter(path => path.startsWith(".github/workflows/"));
-  if (!workflows?.length) return false;
-  try {
-    const read = (...args) => execFileSync("git", args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
-    const ancestor = read("merge-base", base, head).trim();
-    return workflows.every(path => cosmeticWorkflow(read("show", ancestor + ":" + path), read("show", head + ":" + path)));
-  } catch {
-    return false;
-  }
-}
-
-export function changedPaths(base, head) {
-  if (![base, head].every(sha => /^[a-f0-9]{40}$/.test(sha))) return null;
-  try {
-    const diff = execFileSync("git", [
-      "diff", "--name-only", "--no-renames", "-z", base + "..." + head, "--",
-    ], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
-    return diff.endsWith("\0") ? diff.slice(0, -1).split("\0") : null;
-  } catch {
-    return null;
-  }
-}
 
 const extraRuns = {
   "domain-root": "discoverability.spec.ts",
@@ -77,7 +52,7 @@ function summary(plan) {
   return [
     "## Proposed CI selection",
     "",
-    "The full suite still runs. " + plan.reasons.join(". ") + ".",
+    (plan.lightweight ? "Browser jobs are skipped. " : "The full suite still runs. ") + plan.reasons.join(". ") + ".",
     "",
     "Areas: " + (plan.areas.join(", ") || "unknown"),
     "",
@@ -98,13 +73,14 @@ export default class SelectionReporter {
     this.projects = suite.suites;
   }
 
-  onEnd(result) {
+  async onEnd(result) {
     if (result.status !== "passed") return;
     try {
       const { PR_BASE_SHA, PR_HEAD_SHA } = process.env;
       const paths = changedPaths(PR_BASE_SHA, PR_HEAD_SHA);
-      const cosmetic = onlyCosmeticWorkflows(paths, PR_BASE_SHA, PR_HEAD_SHA);
+      const cosmetic = await onlyCosmeticWorkflows(paths, PR_BASE_SHA, PR_HEAD_SHA);
       const plan = selectionPlan(paths, this.projects, cosmetic);
+      plan.lightweight = lightweight(paths, cosmetic);
       plan.elapsedMs = Math.round(process.uptime() * 1000);
       writeFileSync("selection.json", JSON.stringify(plan));
       if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary(plan));
