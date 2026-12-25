@@ -9,10 +9,11 @@ let result = lightweight(paths, true);
 if (result && paths.some(path => path.startsWith(".github/workflows/"))) {
   try {
     execFileSync("npm", ["ci", "--ignore-scripts"], { stdio: "inherit" });
+    result = lightweight(paths, await onlyCosmeticWorkflows(paths, PR_BASE_SHA, PR_HEAD_SHA));
   } catch {
     console.warn("::warning::Could not install the workflow parser.");
+    result = false;
   }
-  result = lightweight(paths, await onlyCosmeticWorkflows(paths, PR_BASE_SHA, PR_HEAD_SHA));
 }
 appendFileSync(GITHUB_OUTPUT, `lightweight=${result}\n`);
 console.log(result ? "Only documentation or cosmetic workflow edits. Skip browser jobs." : "Run the full suite.");
