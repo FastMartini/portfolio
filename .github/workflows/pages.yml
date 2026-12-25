@@ -67,9 +67,12 @@ jobs:
           "$RUNNER_TEMP/actionlint"
       - name: Check local links in documentation
         run: node scripts/ci/check-links.mjs
-      - run: npm run typecheck
-      - run: npm run lint
-      - run: node --test scripts/ci/*.test.mjs
+      - name: Check types
+        run: npm run typecheck
+      - name: Lint the code
+        run: npm run lint
+      - name: Test the CI scripts
+        run: node --test scripts/ci/*.test.mjs
       - name: Check essential test discovery
         if: github.event_name != 'pull_request'
         run: npm test -- --list --project=chromium --reporter=./scripts/ci/check-coverage.mjs
