@@ -25,6 +25,22 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      lightweight: ${{ steps.plan.outputs.lightweight }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Decide whether this change needs browser tests
+        id: plan
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node scripts/ci/plan.mjs
+
   static-checks:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -43,6 +59,14 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Validate workflow syntax and job dependencies
+        run: |
+          curl -sSfL -o actionlint.tar.gz https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
+          echo "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  actionlint.tar.gz" | sha256sum --check
+          tar -xzf actionlint.tar.gz -C "$RUNNER_TEMP" actionlint
+          "$RUNNER_TEMP/actionlint"
+      - name: Check local links in documentation
+        run: node scripts/ci/check-links.mjs
       - run: npm run typecheck
       - run: npm run lint
       - run: node --test scripts/ci/*.test.mjs
@@ -64,6 +88,8 @@ jobs:
           if-no-files-found: error
 
   build-exports:
+    needs: plan
+    if: needs.plan.outputs.lightweight == 'false'
     env:
       CI_METRICS_DIR: ci-metrics
     runs-on: ubuntu-24.04
@@ -94,6 +120,8 @@ jobs:
           retention-days: 1
 
   browser-tests:
+    needs: plan
+    if: needs.plan.outputs.lightweight == 'false'
     name: ${{ matrix.project }} (${{ matrix.shard }}/4)
     env:
       CI_METRICS_DIR: ci-metrics
@@ -201,21 +229,20 @@ jobs:
 
   verify:
     if: always()
-    needs: [static-checks, build-exports, browser-tests]
+    needs: [plan, static-checks, build-exports, browser-tests]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
+      - uses: actions/checkout@v4
       # A rerun can fetch the previous attempt's export, so a failed build must also block here.
-      - name: Require static checks, test exports and every browser shard to pass
+      - name: Require every job the plan selected to pass
         env:
-          STATIC_RESULT: ${{ needs.static-checks.result }}
-          EXPORTS_RESULT: ${{ needs.build-exports.result }}
-          BROWSER_RESULT: ${{ needs.browser-tests.result }}
-        run: test "$STATIC_RESULT" = success && test "$EXPORTS_RESULT" = success && test "$BROWSER_RESULT" = success
+          NEEDS: ${{ toJSON(needs) }}
+        run: node scripts/ci/verify.mjs
 
   collect-metrics:
     if: always()
-    needs: [static-checks, build-exports, browser-tests]
+    needs: [plan, static-checks, build-exports, browser-tests]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     continue-on-error: true
@@ -244,6 +271,7 @@ jobs:
       - run: node scripts/ci/collect-metrics.mjs
         env:
           CI_REFRESH_BASELINES: ${{ inputs.mode == 'refresh-baselines' }}
+          CI_LIGHTWEIGHT: ${{ needs.plan.outputs.lightweight }}
       - uses: actions/upload-artifact@v4
         with:
           name: ci-performance-${{ github.run_attempt }}
@@ -255,7 +283,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/ci/summarize.mjs
       - name: Compare the proposal with browser results
-        if: always() && github.event_name == 'pull_request'
+        if: always() && github.event_name == 'pull_request' && needs.plan.outputs.lightweight == 'false'
         run: node scripts/ci/compare-selection.mjs
 
   build-pages:

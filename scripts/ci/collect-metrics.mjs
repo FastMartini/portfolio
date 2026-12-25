@@ -2,6 +2,7 @@ import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 
 const { GITHUB_RUN_ID, GITHUB_RUN_ATTEMPT, GITHUB_SHA, GITHUB_EVENT_NAME } = process.env;
 const refresh = process.env.CI_REFRESH_BASELINES === "true";
+const lightweight = process.env.CI_LIGHTWEIGHT === "true";
 const warnings = [];
 
 function readJobs() {
@@ -24,11 +25,12 @@ function readSample(directory, name) {
 
 const tests = { total: 0, passed: 0, failed: 0, skipped: 0, flaky: 0, interrupted: 0, retries: 0 };
 const browsers = [];
-const builds = readSample(`samples/metrics-${GITHUB_RUN_ATTEMPT}-exports`, "builds")?.split("\n").length ?? null;
+const builds = lightweight ? 0 : readSample(`samples/metrics-${GITHUB_RUN_ATTEMPT}-exports`, "builds")?.split("\n").length ?? null;
 const jobs = [];
 for (const job of readJobs()) {
   const match = job.name.match(/^(.+) \((\d+)\/\d+\)$/);
-  if (!match && !["static-checks", "build-exports"].includes(job.name)) continue;
+  if (!match && !["plan", "static-checks", "build-exports"].includes(job.name)) continue;
+  if (lightweight && job.conclusion === "skipped") continue;
   const start = Date.parse(job.started_at);
   const end = Date.parse(job.completed_at);
   if (!Number.isFinite(end - start)) warnings.push("Incomplete timing for " + job.name);
@@ -63,7 +65,7 @@ for (const job of readJobs()) {
   browsers.push({ project, shard, npmCacheHit: cache ? cache === "true" : null, reports });
 }
 
-if (browsers.length !== (refresh ? 1 : 12) || jobs.length !== browsers.length + 2) {
+if (browsers.length !== (lightweight ? 0 : refresh ? 1 : 12) || jobs.length !== browsers.length + (lightweight ? 2 : 3)) {
   warnings.push("Partial verification job set");
 }
 
@@ -76,9 +78,9 @@ const metrics = {
   attempt: Number(GITHUB_RUN_ATTEMPT),
   commit: GITHUB_SHA,
   event: GITHUB_EVENT_NAME,
-  scenario: refresh ? "baseline-refresh" : "full",
-  phase: 3,
-  plannedBuilds: refresh ? 1 : 3,
+  scenario: lightweight ? "lightweight" : refresh ? "baseline-refresh" : "full",
+  phase: 4,
+  plannedBuilds: lightweight ? 0 : refresh ? 1 : 3,
   complete: warnings.length === 0,
   warnings,
   elapsedMs,
