@@ -77,7 +77,8 @@ test("count distinct builds and reject missing discovery", () => {
   assert.equal(selectionPlan([".github/workflows/pages.yml"], [chromium], true).plannedBuilds, 0);
   assert.equal(plan(["components/about/About.tsx"]).plannedBuilds, 1);
   assert.equal(plan(["app/work/veritas/page.mdx"]).plannedBuilds, 2);
-  assert.equal(plan(null).plannedBuilds, 6);
+  assert.equal(plan(null).plannedBuilds, 3);
+  assert.equal(selectionPlan(null, [chromium, { ...chromium, title: "firefox-adaptive" }]).plannedBuilds, 3);
   assert.equal(changedPaths(undefined, undefined), null);
   assert.throws(() => selectionPlan(["content/about.ts"], [{ title: "chromium", allTests: () => [] }]));
 });

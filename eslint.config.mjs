@@ -6,5 +6,5 @@ export default defineConfig([
   ...nextVitals,
   ...nextTypeScript,
   // Approved design prototypes are test fixtures, not application code.
-  globalIgnores([".next/**", "out/**", "playwright-report/**", "test-results/**", "tests/fixtures/reference/**"]),
+  globalIgnores([".next/**", "out/**", "playwright-report/**", "test-results/**", "test-exports/**", "tests/fixtures/reference/**"]),
 ]);

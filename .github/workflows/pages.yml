@@ -63,10 +63,42 @@ jobs:
           path: selection.json
           if-no-files-found: error
 
+  build-exports:
+    env:
+      CI_METRICS_DIR: ci-metrics
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: mkdir -p "$CI_METRICS_DIR"
+      - name: Build each test configuration once
+        run: node scripts/ci/build-exports.mjs test-exports ${{ inputs.mode == 'refresh-baselines' && 'default' || 'default domain-root mocked-delivery' }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: test-exports
+          path: test-exports/
+          overwrite: true
+          if-no-files-found: error
+          retention-days: 7
+      - name: Upload build count
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: metrics-${{ github.run_attempt }}-exports
+          path: ci-metrics/
+          retention-days: 1
+
   browser-tests:
+    needs: build-exports
     name: ${{ matrix.project }} (${{ matrix.shard }}/4)
     env:
       CI_METRICS_DIR: ci-metrics
+      CI_EXPORTS_DIR: test-exports
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     strategy:
@@ -111,6 +143,12 @@ jobs:
         run: |
           mkdir -p "$CI_METRICS_DIR"
           echo "${{ steps.node.outputs.cache-hit }}" > "$CI_METRICS_DIR/cache-hit"
+
+      - name: Download the shared test exports
+        uses: actions/download-artifact@v4
+        with:
+          name: test-exports
+          path: test-exports
 
       - name: Test the production static export
         if: inputs.mode != 'refresh-baselines'
@@ -173,7 +211,7 @@ jobs:
 
   collect-metrics:
     if: always()
-    needs: [static-checks, browser-tests]
+    needs: [static-checks, build-exports, browser-tests]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     continue-on-error: true

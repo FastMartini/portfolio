@@ -24,11 +24,11 @@ function readSample(directory, name) {
 
 const tests = { total: 0, passed: 0, failed: 0, skipped: 0, flaky: 0, interrupted: 0, retries: 0 };
 const browsers = [];
-let builds = 0;
+const builds = readSample(`samples/metrics-${GITHUB_RUN_ATTEMPT}-exports`, "builds")?.split("\n").length ?? null;
 const jobs = [];
 for (const job of readJobs()) {
   const match = job.name.match(/^(.+) \((\d+)\/\d+\)$/);
-  if (!match && job.name !== "static-checks") continue;
+  if (!match && !["static-checks", "build-exports"].includes(job.name)) continue;
   const start = Date.parse(job.started_at);
   const end = Date.parse(job.completed_at);
   if (!Number.isFinite(end - start)) warnings.push("Incomplete timing for " + job.name);
@@ -39,8 +39,6 @@ for (const job of readJobs()) {
   const [, project, shard] = match;
   const directory = `samples/metrics-${GITHUB_RUN_ATTEMPT}-${project}-${shard}`;
   const cache = readSample(directory, "cache-hit");
-  const count = readSample(directory, "builds")?.split("\n").filter(line => line === "build").length;
-  builds += count ?? 0;
   const reports = [];
   try {
     for (const file of readdirSync(directory).filter(name => name.startsWith("tests-"))) {
@@ -58,14 +56,14 @@ for (const job of readJobs()) {
     warnings.push("Incomplete Playwright data for " + job.name);
   }
   const expected = !refresh && shard === "1" ? ["default", "domain-root", "mocked-delivery"] : ["default"];
-  if (count !== expected.length || reports.length !== expected.length ||
+  if (reports.length !== expected.length ||
       expected.some(config => !reports.some(report => report.configuration === config && report.project === project))) {
-    warnings.push("Unexpected builds or test reports for " + job.name);
+    warnings.push("Unexpected test reports for " + job.name);
   }
-  browsers.push({ project, shard, builds: count ?? null, npmCacheHit: cache ? cache === "true" : null, reports });
+  browsers.push({ project, shard, npmCacheHit: cache ? cache === "true" : null, reports });
 }
 
-if (browsers.length !== (refresh ? 1 : 12) || !jobs.some(job => job.name === "static-checks")) {
+if (browsers.length !== (refresh ? 1 : 12) || jobs.length !== browsers.length + 2) {
   warnings.push("Partial verification job set");
 }
 
@@ -79,8 +77,8 @@ const metrics = {
   commit: GITHUB_SHA,
   event: GITHUB_EVENT_NAME,
   scenario: refresh ? "baseline-refresh" : "full",
-  phase: 2,
-  plannedBuilds: refresh ? 1 : 18,
+  phase: 3,
+  plannedBuilds: refresh ? 1 : 3,
   complete: warnings.length === 0,
   warnings,
   elapsedMs,

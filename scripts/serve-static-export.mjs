@@ -1,11 +1,12 @@
 import { createServer } from "node:http";
 import { readFile, stat } from "node:fs/promises";
 import { extname, resolve, sep } from "node:path";
+import { sharedExport } from "./ci/test-exports.mjs";
 
 const host = process.env.TEST_SITE_HOST;
 const port = Number.parseInt(process.env.TEST_SITE_PORT ?? "", 10);
 const basePath = process.env.TEST_SITE_BASE_PATH;
-const exportRoot = resolve("out");
+const exportRoot = process.env.CI_EXPORTS_DIR ? sharedExport(process.env.CI_EXPORTS_DIR) : resolve("out");
 
 if (!host || !Number.isInteger(port) || basePath === undefined || (basePath !== "" && !basePath.startsWith("/"))) {
   throw new Error(
