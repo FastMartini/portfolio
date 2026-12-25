@@ -2,8 +2,11 @@ import { summitStopIndex } from "../content/journey";
 import { expect, test } from "@playwright/test";
 import { openClimb, scrollToClimbStop } from "./helpers/climb";
 
-// Changes that cannot affect the scenery keep these four, which cover both themes, both sizes and both ends of the route.
-const representative = new Set(["light-trailhead-1440", "dark-trailhead-390", "dark-summit-1440", "light-summit-390"]);
+// Changes that cannot affect the scenery keep these five. They cover both themes, both sizes, both ends of the route
+// and the trail rail beside a Waypoint, whose dots and diamonds no other test checks.
+const representative = new Set([
+  "light-trailhead-1440", "dark-trailhead-390", "dark-waypoint-03-1440", "dark-summit-1440", "light-summit-390",
+]);
 
 for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
   for (const theme of ["light", "dark"] as const) {
