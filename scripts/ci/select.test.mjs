@@ -11,7 +11,7 @@ for (const [path, area, required] of [
   ["docs/adr/removed.md", "docs", []],
   ["components/about/PhotoRing.tsx", "about", ["about-redesign", "about-interaction", "ascent", "base-camp-gallery", "external-links"]],
   ["content/contact.ts", "summit", ["ascent", "summit-register", "summit-delivery"]],
-  ["components/climb/weather.ts", "climb", ["climb-panel", "climb-audio", "climb-rendering", "climb-visual", "climb-adaptive"]],
+  ["components/climb/weather.ts", "climb", ["climb-panel", "climb-audio", "climb-rendering", "climb-visual", "climb-adaptive", "summit-register", "theme"]],
   ["app/theme.css", "theme", ["theme", "ascent", "climb-visual"]],
   ["public/resume/cv.pdf", "resume", ["portfolio", "home-navigation"]],
   ...["momentumx", "veritas", "membership-inference-attack"].map(study =>
@@ -28,8 +28,8 @@ for (const [path, area, required] of [
 }
 
 test("combine both sides of renames, retain docs and deduplicate suites", () => {
-  const plan = selectChanges(["components/about/ring.ts", "components/summit/card.tsx",
-    "content/contact.ts", "README.md", "components/climb/StopCards.tsx"]);
+  const plan = selectChanges(["components/about/ring.ts", "components/summit/summit.css",
+    "content/contact.ts", "README.md", "components/climb/TeachingCarousel.tsx"]);
   assert.deepEqual(plan.areas, ["about", "climb", "docs", "summit"]);
   assert.equal(plan.full, false);
   assert.ok(plan.suites.includes("summit-delivery.spec.ts"));
@@ -40,7 +40,9 @@ test("combine both sides of renames, retain docs and deduplicate suites", () => 
 test("uncertain or shared changes take precedence over feature selections", () => {
   for (const path of [".github/workflows/pages.yml", "package-lock.json", "content/journey.ts",
     "app/page.tsx", "tests/helpers/climb.ts", "scripts/ci/select.mjs", "app/work/new/page.mdx",
-    "public/README.md", "unmapped", "components/about/wheel.ts", "components/about/about.css"]) {
+    "public/README.md", "unmapped", "components/about/wheel.ts", "components/about/about.css",
+    "components/climb/Climb.tsx", "components/climb/StopCards.tsx", "components/climb/climb.css", "components/climb/audio/profile.ts",
+    "components/climb/new.css", "components/climb/mountain/new.css", "components/summit/new.tsx"]) {
     const plan = selectChanges(["content/about.ts", path]);
     assert.equal(plan.full, true, path);
     assert.ok(plan.reasons.some(reason => reason.includes("full coverage")));
@@ -70,6 +72,11 @@ test("reject a browser missing the selected delivery cases", () => {
   const firefox = { title: "firefox-adaptive", allTests: () => chromium.allTests()
     .filter(test => test.location.file !== "summit-delivery.spec.ts") };
   assert.throws(() => selectionPlan(["content/contact.ts"], [chromium, firefox]), /mocked-delivery tests in firefox/);
+});
+
+test("reject a selection missing an essential case", () => {
+  const partial = { ...chromium, allTests: () => chromium.allTests().slice(1) };
+  assert.throws(() => selectionPlan(["content/about.ts"], [partial]), /Missing essential Chromium tests/);
 });
 
 test("count distinct builds and reject missing discovery", () => {

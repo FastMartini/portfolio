@@ -27,7 +27,7 @@ export async function onlyCosmeticWorkflows(paths, base, head) {
 }
 
 // Areas whose test mapping has matched a full run. Remove one here to restore full coverage for it.
-const targetedAreas = new Set(["about", "summit"]);
+const targetedAreas = new Set(["about", "climb", "summit"]);
 
 // Return "lightweight", "full" or "targeted-<areas>".
 export function planMode(paths, cosmetic) {
@@ -40,7 +40,10 @@ export function planMode(paths, cosmetic) {
 
 const configurations = ["default", "domain-root", "mocked-delivery"];
 
-// Describe the browser jobs for a run. A targeted run uses one job per selected browser.
+// Climb tests run longer than most. With these limits, a Climb run should finish no later than a full run.
+const testsPerJob = project => project === "chromium" ? 120 : 60;
+
+// Describe the browser jobs for a run. The last shard for each browser also runs the extra configurations.
 export function browserJobs(mode, groups = []) {
   if (mode === "lightweight") return [];
   if (mode === "baseline-refresh") {
@@ -51,8 +54,14 @@ export function browserJobs(mode, groups = []) {
       project, shard, shards: 4, configurations: shard === 4 ? configurations : ["default"], tests: "", count: 0,
     })));
   }
-  return groups.filter(group => group.configuration === "default" && group.ids.length).map(({ project, tests, ids }) => ({
-    project, shard: 1, shards: 1, tests: tests.join("\n"), count: ids.length,
-    configurations: groups.filter(group => group.project === project && group.ids.length).map(group => group.configuration),
-  }));
+  return groups.filter(group => group.configuration === "default" && group.ids.length).flatMap(({ project, tests, ids }) => {
+    const shards = Math.ceil(ids.length / testsPerJob(project));
+    const selected = groups.filter(group => group.project === project && group.ids.length).map(group => group.configuration);
+    return Array.from({ length: shards }, (_, index) => ({
+      project, shard: index + 1, shards, tests: tests.join("\n"),
+      // Playwright gives any remainder to the first shards.
+      count: Math.floor((ids.length + shards - index - 1) / shards),
+      configurations: index + 1 === shards ? selected : ["default"],
+    }));
+  });
 }

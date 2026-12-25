@@ -21,7 +21,8 @@ test("target only validated areas and describe their browser jobs", () => {
   assert.equal(planMode(["content/about.ts", "README.md"], false), "targeted-about");
   assert.equal(planMode(["content/about.ts", workflow], true), "targeted-about");
   assert.equal(planMode(["content/about.ts", "content/contact.ts"], false), "targeted-about-summit");
-  for (const path of [workflow, "components/climb/weather.ts", "app/globals.css", "tests/about-redesign.spec.ts"]) {
+  assert.equal(planMode(["components/climb/weather.ts"], false), "targeted-climb");
+  for (const path of [workflow, "components/climb/climb.css", "app/globals.css", "tests/about-redesign.spec.ts"]) {
     assert.equal(planMode(["content/about.ts", path], false), "full", path);
   }
   const group = (project, configuration, tests) => ({ project, configuration, tests, ids: tests });
@@ -31,6 +32,10 @@ test("target only validated areas and describe their browser jobs", () => {
   ]);
   assert.deepEqual(jobs, [{ project: "chromium", shard: 1, shards: 1, count: 2,
     tests: "a.spec.ts\nb.spec.ts › one", configurations: ["default", "domain-root"] }]);
+  const many = Array.from({ length: 251 }, (_, index) => `${index}.spec.ts`);
+  assert.deepEqual(browserJobs("targeted-climb", [group("chromium", "default", many), group("chromium", "domain-root", ["d"])])
+    .map(({ shard, shards, count, configurations }) => [shard, shards, count, configurations.length]),
+  [[1, 3, 84, 1], [2, 3, 84, 1], [3, 3, 83, 2]]);
   assert.equal(browserJobs("full").length, 12);
   assert.deepEqual(browserJobs("lightweight"), []);
 });
