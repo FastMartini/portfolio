@@ -1,6 +1,7 @@
 import { enterClimb } from "./helpers/climb";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { extractText, getDocumentProxy } from "unpdf";
 
 test("visitor understands Diego's professional identity at the Trailhead", async ({
   page,
@@ -89,7 +90,9 @@ test("portfolio remains complete without client-side JavaScript", async ({
   const resumeResponse = await page.request.get(await resumes.first().getAttribute("href") ?? "");
   expect(resumeResponse.status()).toBe(200);
   expect(resumeResponse.headers()["content-type"]).toBe("application/pdf");
-  expect((await resumeResponse.body()).subarray(0, 5).toString()).toBe("%PDF-");
+  // Open it with a PDF reader, since a damaged file can keep a valid header.
+  const resume = await getDocumentProxy(new Uint8Array(await resumeResponse.body()));
+  expect((await extractText(resume, { mergePages: true })).text).toContain("Diego Martinez");
   await expect(page.getByRole("button", { name: /résumé/i })).toHaveCount(0);
   await expect(page.getByRole("form", { name: "Sign the summit register" })).toBeVisible();
   await expect(page.locator("audio")).toHaveCount(0);

@@ -8,7 +8,7 @@ The [Pages workflow](../.github/workflows/pages.yml) verifies every pull request
 | --- | --- |
 | Only `README.md`, `AGENTS.md`, `GLOSSARY.md` or Markdown in `docs/` | Static checks |
 | Only workflow comments or step names | Static checks |
-| Only About, Climb, the Summit, the theme or a mix of them, with or without the edits above | Static checks, essential Chromium tests and the suites for each changed area |
+| Only About, Climb, the Summit, the theme, Case Study pages and images, the résumé PDF or a mix of them, with or without the edits above | Static checks, essential Chromium tests and the suites for each changed area |
 | Anything else, or a diff CI cannot read | Static checks and the full browser suite |
 
 Static checks cover workflow syntax, local documentation links, types, lint and test discovery. Pushes to `main` and manual runs always use the full browser suite, except when refreshing snapshots.

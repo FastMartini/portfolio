@@ -1,3 +1,7 @@
+const caseStudies = ["membership-inference-attack", "momentumx", "veritas"];
+// Case Studies also appear in List View and in Climb panels.
+const caseStudySuites = ["climb-panel", "discoverability", "external-links", "portfolio", "theme"];
+
 const suitesByArea = {
   docs: [],
   // Deliberate About regressions failed ascent and external-links in a full run, so both belong here.
@@ -19,9 +23,9 @@ const suitesByArea = {
     "list-transition", "portfolio", "summit-register", "theme", "trailhead-hero",
   ],
   resume: ["home-navigation", "portfolio"],
-  momentumx: ["momentumx", "discoverability"],
-  veritas: ["veritas", "discoverability"],
-  "membership-inference-attack": ["membership-inference", "discoverability"],
+  momentumx: ["momentumx", ...caseStudySuites],
+  veritas: ["veritas", ...caseStudySuites],
+  "membership-inference-attack": ["membership-inference", ...caseStudySuites],
 };
 
 const climbFiles = new RegExp("^components/climb/(" + [
@@ -43,8 +47,8 @@ function areaFor(path) {
   // ThemeProvider wraps every page, and components/theme/theme.css styles the site header and focus rings.
   if (/^components\/theme\/(ThemeToggle\.tsx|(color|controller|prepaint|ui-tokens)\.ts|tokens\.json)$|^app\/theme\.css$/.test(path)) return "theme";
   if (/^public\/resume\/[^/]+\.pdf$/.test(path)) return "resume";
-  const study = path.match(/^app\/work\/(momentumx|veritas|membership-inference-attack)\/page\.mdx$/);
-  return study?.[1] ?? "shared";
+  const study = path.match(/^(?:app\/work\/(.+)\/page\.mdx|public\/work\/(.+)\/[^/]+\.png|public\/social\/(.+)\.png)$/)?.slice(1).find(Boolean);
+  return caseStudies.includes(study) ? study : "shared";
 }
 
 // Pass both paths of a rename, the old path of a deletion, or null for an incomplete diff.
