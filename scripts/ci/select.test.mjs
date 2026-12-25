@@ -12,7 +12,7 @@ for (const [path, area, required] of [
   ["components/about/PhotoRing.tsx", "about", ["about-redesign", "about-interaction", "ascent", "base-camp-gallery", "external-links"]],
   ["content/contact.ts", "summit", ["ascent", "summit-register", "summit-delivery"]],
   ["components/climb/weather.ts", "climb", ["climb-panel", "climb-audio", "climb-rendering", "climb-visual", "climb-adaptive", "summit-register", "theme"]],
-  ["app/theme.css", "theme", ["theme", "ascent", "climb-visual"]],
+  ["app/theme.css", "theme", ["theme", "ascent", "climb-visual", "about-redesign", "home-navigation", "summit-register"]],
   ["public/resume/cv.pdf", "resume", ["portfolio", "home-navigation"]],
   ...["momentumx", "veritas", "membership-inference-attack"].map(study =>
     [`app/work/${study}/page.mdx`, study, [study.replace("-attack", ""), "discoverability"]]),
@@ -42,7 +42,8 @@ test("uncertain or shared changes take precedence over feature selections", () =
     "app/page.tsx", "tests/helpers/climb.ts", "scripts/ci/select.mjs", "app/work/new/page.mdx",
     "public/README.md", "unmapped", "components/about/wheel.ts", "components/about/about.css",
     "components/climb/Climb.tsx", "components/climb/StopCards.tsx", "components/climb/climb.css", "components/climb/audio/profile.ts",
-    "components/climb/new.css", "components/climb/mountain/new.css", "components/summit/new.tsx"]) {
+    "components/climb/new.css", "components/climb/mountain/new.css", "components/summit/new.tsx",
+    "components/theme/theme.css", "components/theme/ThemeProvider.tsx"]) {
     const plan = selectChanges(["content/about.ts", path]);
     assert.equal(plan.full, true, path);
     assert.ok(plan.reasons.some(reason => reason.includes("full coverage")));

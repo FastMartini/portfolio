@@ -12,7 +12,12 @@ const suitesByArea = {
     // These open Climb too. A deliberate Climb regression failed theme in a full run.
     "portfolio", "summit-register", "theme", "trailhead-photo",
   ],
-  theme: ["theme", "ascent", "climb-visual", "about-interaction", "climb-behavior"],
+  // Suites that switch themes or check contrast. theme covers every standalone Case Study.
+  theme: [
+    "about-interaction", "about-redesign", "ascent", "base-camp-gallery", "climb-behavior", "climb-panel",
+    "climb-rendering", "climb-review", "climb-transition", "climb-visual", "feather-splash", "home-navigation",
+    "list-transition", "portfolio", "summit-register", "theme", "trailhead-hero",
+  ],
   resume: ["home-navigation", "portfolio"],
   momentumx: ["momentumx", "discoverability"],
   veritas: ["veritas", "discoverability"],
@@ -35,7 +40,8 @@ function areaFor(path) {
   // Only files that affect nothing outside Climb. The wrapper, view switch, sound, inline Case Studies and
   // climb.css also affect List View. StopCards shows About, contact and résumé content.
   if (climbFiles.test(path)) return "climb";
-  if (path.startsWith("components/theme/") || path === "app/theme.css") return "theme";
+  // ThemeProvider wraps every page, and components/theme/theme.css styles the site header and focus rings.
+  if (/^components\/theme\/(ThemeToggle\.tsx|(color|controller|prepaint|ui-tokens)\.ts|tokens\.json)$|^app\/theme\.css$/.test(path)) return "theme";
   if (/^public\/resume\/[^/]+\.pdf$/.test(path)) return "resume";
   const study = path.match(/^app\/work\/(momentumx|veritas|membership-inference-attack)\/page\.mdx$/);
   return study?.[1] ?? "shared";

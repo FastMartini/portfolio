@@ -27,7 +27,7 @@ export async function onlyCosmeticWorkflows(paths, base, head) {
 }
 
 // Areas whose test mapping has matched a full run. Remove one here to restore full coverage for it.
-const targetedAreas = new Set(["about", "climb", "summit"]);
+const targetedAreas = new Set(["about", "climb", "summit", "theme"]);
 
 // Return "lightweight", "full" or "targeted-<areas>".
 export function planMode(paths, cosmetic) {
