@@ -57,7 +57,7 @@ const chromium = {
   allTests: () => [...essentialCases, ...[...available].filter(file => file.endsWith(".spec.ts")).map(file => file + ": other")]
     .map(id => {
       const [file, title] = id.split(": ");
-      return { id, title, location: { file }, titlePath: () => ["", "chromium", file, title] };
+      return { id, title, tags: [], location: { file }, titlePath: () => ["", "chromium", file, title] };
     }),
 };
 
@@ -91,4 +91,28 @@ test("count distinct builds and reject missing discovery", () => {
   assert.equal(selectionPlan(null, [chromium, { ...chromium, title: "firefox-adaptive" }]).plannedBuilds, 3);
   assert.equal(changedPaths(undefined, undefined), null);
   assert.throws(() => selectionPlan(["content/about.ts"], [{ title: "chromium", allTests: () => [] }]));
+});
+
+test("omit detailed visual tests only when no changed file can affect them", () => {
+  const detail = "detailed scenery";
+  const suite = "climb-rendering.spec.ts";
+  const detailed = { id: detail, title: detail, tags: ["@detailed"], location: { file: suite },
+    titlePath: () => ["", "chromium", suite, detail] };
+  const project = { ...chromium, allTests: () => [...chromium.allTests(), detailed] };
+  const normal = (...paths) => selectionPlan(paths, [project]).groups[0];
+  for (const path of ["components/climb/hud.ts", "components/climb/WaypointPanel.tsx", "components/theme/tokens.json", "app/theme.css"]) {
+    const group = normal(path, "content/about.ts");
+    assert.ok(!group.ids.includes(detail), path);
+    // The rest of the suite is listed one test at a time.
+    assert.ok(group.tests.includes(`${suite} › other`), path);
+    assert.ok(!group.tests.includes(suite), path);
+  }
+  for (const paths of [["components/climb/Sky.tsx"], ["components/climb/mountain/motion.ts"], ["components/theme/color.ts"],
+    ["components/theme/controller.ts"], ["components/climb/hud.ts", "components/climb/weather.ts"]]) {
+    const group = normal(...paths);
+    assert.ok(group.ids.includes(detail), paths.join());
+    assert.ok(group.tests.includes(suite), paths.join());
+  }
+  // Shared files run everything.
+  assert.ok(normal("components/climb/climb.css").ids.includes(detail));
 });

@@ -8,7 +8,7 @@ import { campSite, landmarkSites, mountainView, sampleTrail, trailLength, trailP
 import { buildMountainMarkup } from "../components/climb/mountain/scene";
 import { buildScenery, paintDepth } from "../components/climb/mountain/scenery";
 
-test("pure mountain builders are deterministic and preserve shared depth order", () => {
+test("pure mountain builders are deterministic and preserve shared depth order", { tag: "@detailed" }, () => {
   expect(buildMountainMarkup()).toBe(buildMountainMarkup());
   const scenery = buildScenery();
   expect(scenery.trees.length).toBeGreaterThan(500);
@@ -20,7 +20,7 @@ test("pure mountain builders are deterministic and preserve shared depth order",
   expect(mountainView(0, 390, 844).scale).toBeCloseTo(844 / 1350 * 0.66);
 });
 
-test("night shading stays within the painted terrain instead of forming a blue ridge in the sky", async ({ page }) => {
+test("night shading stays within the painted terrain instead of forming a blue ridge in the sky", { tag: "@detailed" }, async ({ page }) => {
   await page.setContent(buildMountainMarkup());
   const spill = await page.locator("#night-clip").evaluate((clip) => {
     const mask = Array.from(clip.querySelectorAll<SVGPolygonElement>("polygon"));
@@ -40,7 +40,7 @@ test("night shading stays within the painted terrain instead of forming a blue r
 });
 
 for (const viewport of [{ width: 1440, height: 1000 }, { width: 390, height: 844 }]) {
-  test(`static mountain matches the reference scenery at ${viewport.width}px`, async ({ page, browser }, testInfo) => {
+  test(`static mountain matches the reference scenery at ${viewport.width}px`, { tag: "@detailed" }, async ({ page, browser }, testInfo) => {
     await page.setViewportSize(viewport);
     await page.goto("./climb-preview/");
     await expect(page.locator(".climb-mountain")).toHaveAttribute("data-ready", "true");

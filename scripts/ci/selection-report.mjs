@@ -24,9 +24,11 @@ export function selectionPlan(paths, projects, cosmetic = false) {
         const suite = basename(test.location.file);
         // Delivery tests skip in the keyless export and run separately with the fake key.
         if (!extra && suite === extraRuns["mocked-delivery"]) return false;
-        return plan.suites.includes(suite) ||
+        return (plan.suites.includes(suite) && (plan.detailed || !test.tags.includes("@detailed"))) ||
           (!extra && smoke && project.title === "chromium" && essentialCases.has(caseName(test)));
       });
+      const partial = new Set(plan.detailed ? [] : available
+        .filter(test => test.tags.includes("@detailed")).map(test => basename(test.location.file)));
       const suites = [...new Set(selected.map(test => basename(test.location.file)))].sort();
       for (const suite of suites) selectedSuites.add(suite);
       if (extra && plan.suites.includes(extra) && !selected.length) {
@@ -41,7 +43,7 @@ export function selectionPlan(paths, projects, cosmetic = false) {
         // Lines for Playwright's --test-list, which accepts whole files or single tests.
         tests: [...new Set(selected.map(test => {
           const suite = basename(test.location.file);
-          return plan.suites.includes(suite) ? suite : [suite, ...test.titlePath().slice(3)].join(" › ");
+          return plan.suites.includes(suite) && !partial.has(suite) ? suite : [suite, ...test.titlePath().slice(3)].join(" › ");
         }))],
         omitted: available.length - selected.length,
       });
@@ -65,6 +67,8 @@ function summary(plan) {
       : plan.mode === "full" ? "The full suite still runs. " : "Only the selected tests run. ") + plan.reasons.join(". ") + ".",
     "",
     "Areas: " + (plan.areas.join(", ") || "unknown"),
+    "",
+    "Detailed visual tests: " + (plan.detailed ? "included." : "omitted."),
     "",
     "Proposed test builds: " + plan.plannedBuilds + ". Discovery and selection: " + plan.elapsedMs + " ms.",
     "",

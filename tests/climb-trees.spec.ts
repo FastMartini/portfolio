@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { buildScenery } from "../components/climb/mountain/scenery";
 import sceneryBeforeTrees from "./fixtures/scenery-before-trees.json";
 
-test("Alpine spruce preserves cloud, terrain, and shading data without redundant cloud clips", () => {
+test("Alpine spruce preserves cloud, terrain, and shading data without redundant cloud clips", { tag: "@detailed" }, () => {
   const scenery = buildScenery();
   for (const key of ["distant", "backdrop", "bands", "shade", "cloudsFront"] as const) {
     // Theme class hooks and the removed no-op clip leave all original geometry
@@ -11,7 +11,7 @@ test("Alpine spruce preserves cloud, terrain, and shading data without redundant
   }
 });
 
-test("seeded clouds fit entirely inside the removed clip rectangle", async ({ page }) => {
+test("seeded clouds fit entirely inside the removed clip rectangle", { tag: "@detailed" }, async ({ page }) => {
   await page.goto("./climb-preview/");
   await expect(page.locator(".climb-mountain")).toHaveAttribute("data-ready", "true");
   const bounds = await page.locator('.climb-vector-camera g[transform="translate(0 0)"]').evaluateAll((clouds) =>
@@ -23,7 +23,7 @@ test("seeded clouds fit entirely inside the removed clip rectangle", async ({ pa
   expect(bounds.every((box) => box.left >= -4000 && box.top >= -4000 && box.right <= 5000 && box.bottom <= 5000)).toBe(true);
 });
 
-test("Alpine spruce generation is deterministic and every tree references a defined variant", () => {
+test("Alpine spruce generation is deterministic and every tree references a defined variant", { tag: "@detailed" }, () => {
   const scenery = buildScenery();
   expect(buildScenery()).toEqual(scenery);
   const ids = [...scenery.treeDefs.matchAll(/id="(tv-[a-z]+\d+)"/g)].map((match) => match[1]);

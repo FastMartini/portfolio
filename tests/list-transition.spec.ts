@@ -5,7 +5,9 @@ import { LIST, OPEN } from "../components/splash/controller";
 
 for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
   for (const theme of ["light", "dark"] as const) {
-    test(`List return looks down, holds the open map and reuses the ${theme} hero reveal at ${viewport.width}px`, async ({ page }, info) => {
+    test(`List return looks down, holds the open map and reuses the ${theme} hero reveal at ${viewport.width}px`, {
+      tag: (theme === "light") === (viewport.width === 1440) ? [] : "@detailed",
+    }, async ({ page }, info) => {
       // Screenshot sampling may outlast the animation in software WebKit.
       if (info.project.name === "webkit-adaptive") test.slow();
       await page.setViewportSize(viewport);
@@ -90,7 +92,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
     expect(await page.evaluate(() => scrollY)).toBe(0);
   });
 
-  test(`List return plays continuously at ${viewport.width}px`, async ({ browser, baseURL }, info) => {
+  test(`List return plays continuously at ${viewport.width}px`, { tag: "@detailed" }, async ({ browser, baseURL }, info) => {
     test.slow();
     const context = await browser.newContext({ baseURL, viewport, reducedMotion: "no-preference", recordVideo: { dir: info.outputPath("recording"), size: viewport } });
     const page = await context.newPage();

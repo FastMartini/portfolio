@@ -5,12 +5,12 @@ import { openClimb } from "./helpers/climb";
 import { buildLandmarks } from "../components/climb/mountain/landmarks";
 import { summitFlag } from "../components/climb/mountain/landmarks/summitFlag";
 
-test("Landmarks and the generated traveling-wave flag are deterministic", () => {
+test("Landmarks and the generated traveling-wave flag are deterministic", { tag: "@detailed" }, () => {
   expect(buildLandmarks()).toEqual(buildLandmarks());
   expect(summitFlag()).toBe(summitFlag());
 });
 
-test("all six Landmarks and flag keyframes match approved reference artwork", async ({ page, browser }) => {
+test("all six Landmarks and flag keyframes match approved reference artwork", { tag: "@detailed" }, async ({ page, browser }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await openClimb(page);
   await expect(page.locator(".lm")).toHaveCount(6);
