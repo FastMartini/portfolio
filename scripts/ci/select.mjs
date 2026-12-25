@@ -12,7 +12,12 @@ const suitesByArea = {
     // These open Climb too. A deliberate Climb regression failed theme in a full run.
     "portfolio", "summit-register", "theme", "trailhead-photo",
   ],
-  theme: ["theme", "ascent", "climb-visual", "about-interaction", "climb-behavior"],
+  // Suites that switch themes or check contrast. theme covers every standalone Case Study.
+  theme: [
+    "about-interaction", "about-redesign", "ascent", "base-camp-gallery", "climb-behavior", "climb-panel",
+    "climb-rendering", "climb-review", "climb-transition", "climb-visual", "feather-splash", "list-transition",
+    "portfolio", "summit-register", "theme", "trailhead-hero",
+  ],
   resume: ["home-navigation", "portfolio"],
   momentumx: ["momentumx", "discoverability"],
   veritas: ["veritas", "discoverability"],

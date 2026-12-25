@@ -21,6 +21,7 @@ test("target only validated areas and describe their browser jobs", () => {
   assert.equal(planMode(["content/about.ts", "README.md"], false), "targeted-about");
   assert.equal(planMode(["content/about.ts", workflow], true), "targeted-about");
   assert.equal(planMode(["content/about.ts", "content/contact.ts"], false), "targeted-about-summit");
+  assert.equal(planMode(["app/theme.css", "components/climb/weather.ts"], false), "targeted-climb-theme");
   assert.equal(planMode(["components/climb/weather.ts"], false), "targeted-climb");
   for (const path of [workflow, "components/climb/climb.css", "app/globals.css", "tests/about-redesign.spec.ts"]) {
     assert.equal(planMode(["content/about.ts", path], false), "full", path);
