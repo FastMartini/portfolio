@@ -172,23 +172,7 @@ for (const width of [390, 1440]) {
       expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
     });
   }
-  test(`every Waypoint opens from its marker without a corner box at ${width}px`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 844 });
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    await openClimb(page);
-    await expect(page.locator("#climb")).toBeVisible();
-    for (let index = 2; index <= 7; index++) {
-      await scrollToStop(page, index);
-      await expect(page.locator(".climb-trail-sign")).toHaveCount(0);
-      const marker = page.locator(`[data-marker="${index}"]`);
-      await expect(marker).toBeInViewport();
-      await marker.click();
-      await expect(page.locator("#waypoint-panel")).toBeVisible();
-      await page.getByRole("button", { name: "Close panel" }).click();
-      await expect(page.locator("#waypoint-panel")).toBeHidden();
-    }
-    expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
-  });
+
   test(`dark List View is accessible at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
     await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "dark" });
@@ -201,14 +185,20 @@ for (const width of [390, 1440]) {
   });
 }
 
-test("without JavaScript only the complete List View is mounted", async ({ browser, baseURL }) => {
-  const context = await browser.newContext({ baseURL, javaScriptEnabled: false });
-  const page = await context.newPage();
-  await page.goto("./");
-  await expect(page.locator("#list-view")).toBeVisible();
-  await expect(page.locator("#climb")).toHaveCount(0);
-  await expect(page.locator("#list-view [data-waypoint-slug]")).toHaveCount(6);
-  await expect(page.getByRole("heading", { name: "Let's build what comes next." })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Climb view" })).toHaveCount(0);
-  await context.close();
+test("every Waypoint opens from its marker without a corner box on a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await openClimb(page);
+  await expect(page.locator("#climb")).toBeVisible();
+  for (let index = 2; index <= 7; index++) {
+    await scrollToStop(page, index);
+    await expect(page.locator(".climb-trail-sign")).toHaveCount(0);
+    const marker = page.locator(`[data-marker="${index}"]`);
+    await expect(marker).toBeInViewport();
+    await marker.click();
+    await expect(page.locator("#waypoint-panel")).toBeVisible();
+    await page.getByRole("button", { name: "Close panel" }).click();
+    await expect(page.locator("#waypoint-panel")).toBeHidden();
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
 });

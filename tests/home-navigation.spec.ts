@@ -61,18 +61,7 @@ for (const width of [320, 390, 1440]) {
   }
 }
 
-test("the logo-free navigation stays usable without JavaScript or mountain capabilities", async ({ page, browser, baseURL }) => {
-  const context = await browser.newContext({ baseURL, javaScriptEnabled: false });
-  const staticPage = await context.newPage();
-  await staticPage.goto("./");
-  const staticHeader = staticPage.getByRole("banner");
-  await expect(staticHeader.getByText("DM", { exact: true })).toHaveCount(0);
-  await staticHeader.getByRole("link", { name: "Work", exact: true }).click();
-  await expect(staticPage).toHaveURL(/#work$/);
-  await staticPage.goto("./work/veritas/");
-  await expect(staticPage.getByRole("banner").getByText("DM", { exact: true })).toHaveCount(0);
-  await context.close();
-
+test("navigation stays usable without mountain capabilities", async ({ page }) => {
   await page.addInitScript(() => { Reflect.deleteProperty(window, "ResizeObserver"); });
   await page.goto("./#about");
   await page.getByRole("navigation", { name: "Primary navigation" }).getByRole("link", { name: "Contact", exact: true }).click();

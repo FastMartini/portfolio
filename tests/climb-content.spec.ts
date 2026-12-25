@@ -32,9 +32,11 @@ test("the nine Climb stops preserve the retained reference STOP_T and canonical 
 test("the server List View and every published Case Study remain reachable without JavaScript", async ({ browser, baseURL }) => {
   const context = await browser.newContext({ baseURL, javaScriptEnabled: false });
   const page = await context.newPage();
-  await page.goto("./#list-view");
+  await page.goto("./");
   const list = page.locator("#list-view");
   await expect(list).toBeVisible();
+  await expect(page.locator("#climb")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Climb view" })).toHaveCount(0);
   await expect(list).toHaveClass("list-view");
   await expect(list.locator("[data-waypoint-slug]")).toHaveCount(6);
   await expect(list.getByRole("heading", { level: 1 })).toBeVisible();
