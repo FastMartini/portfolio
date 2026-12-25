@@ -40,7 +40,7 @@ if (plan) {
   }
   lines.push(`Of the recorded cases, the proposal selects ${selected} and omits ${omitted}.`);
   if (missing.length || !metrics.complete || selected + omitted !== metrics.tests.total) {
-    lines.push("", "> [!WARNING]", `> Incomplete comparison. ${missing.length} proposed cases lack results.`);
+    lines.push("", "> [!WARNING]", `> Incomplete comparison. ${missing.length} proposed cases lack results. After a partial rerun, check earlier attempts too.`);
   }
   if (missed.length) {
     lines.push("", "> [!WARNING]", "> The proposed selection misses these failures or flaky cases.", "",
