@@ -9,9 +9,7 @@ const testSite = {
 const testOrigin = `http://${testSite.host}:${testSite.port}`;
 const testBaseUrl = `${testOrigin}${testSite.basePath}/`;
 const collectMetrics = Boolean(process.env.CI_METRICS_DIR);
-const build = collectMetrics
-  ? '(echo build >> "$CI_METRICS_DIR/builds" || true) && npm run build:test'
-  : "npm run build:test";
+const serve = "node scripts/serve-static-export.mjs";
 
 export default defineConfig({
   testDir: "./tests",
@@ -47,7 +45,8 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: `${build} && node scripts/serve-static-export.mjs`,
+    // CI jobs share exports built once per run. Local runs build their own.
+    command: process.env.CI_EXPORTS_DIR ? serve : `npm run build:test && ${serve}`,
     url: testBaseUrl,
     env: {
       NEXT_PUBLIC_BASE_PATH: testSite.basePath,

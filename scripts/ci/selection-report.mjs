@@ -68,8 +68,8 @@ export function selectionPlan(paths, projects, cosmetic = false) {
       (plan.full && groups.some(group => !group.ids.length))) {
     throw new Error("Playwright discovery does not match the proposed test selection");
   }
-  // Full runs rebuild per shard. Focused runs use one job per selected browser.
-  const plannedBuilds = groups.filter(group => group.ids.length).length + (plan.full ? 3 * projects.length : 0);
+  // Browser jobs share one export per configuration.
+  const plannedBuilds = new Set(groups.filter(group => group.ids.length).map(group => group.configuration)).size;
   return { ...plan, suites: [...selectedSuites].sort(), groups, plannedBuilds };
 }
 

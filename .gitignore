@@ -8,6 +8,8 @@
 # tests
 /playwright-report/
 /test-results/
+/test-exports/
+/ci-metrics/
 
 # local files
 .DS_Store

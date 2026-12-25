@@ -63,11 +63,45 @@ jobs:
           path: selection.json
           if-no-files-found: error
 
+  build-exports:
+    env:
+      CI_METRICS_DIR: ci-metrics
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: mkdir -p "$CI_METRICS_DIR"
+      - name: Build each test configuration once
+        run: node scripts/ci/build-exports.mjs test-exports ${{ inputs.mode == 'refresh-baselines' && 'default' || 'default domain-root mocked-delivery' }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: test-exports
+          path: test-exports/
+          overwrite: true
+          if-no-files-found: error
+          retention-days: 7
+      - name: Upload build count
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: metrics-${{ github.run_attempt }}-exports
+          path: ci-metrics/
+          retention-days: 1
+
   browser-tests:
     name: ${{ matrix.project }} (${{ matrix.shard }}/4)
     env:
       CI_METRICS_DIR: ci-metrics
+      CI_EXPORTS_DIR: test-exports
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read
     timeout-minutes: 45
     strategy:
       fail-fast: false
@@ -112,12 +146,18 @@ jobs:
           mkdir -p "$CI_METRICS_DIR"
           echo "${{ steps.node.outputs.cache-hit }}" > "$CI_METRICS_DIR/cache-hit"
 
+      - name: Download the shared test exports
+        # Browser setup takes about as long as build-exports, so run both at once and wait here.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: timeout 300 bash -c 'until gh run download "$GITHUB_RUN_ID" --name test-exports --dir test-exports; do sleep 5; done'
+
       - name: Test the production static export
         if: inputs.mode != 'refresh-baselines'
         run: npm test -- --project=${{ matrix.project }} --shard=${{ matrix.shard }}/4
 
       - name: Verify custom-domain metadata and routing without a project base path
-        if: matrix.shard == 1 && inputs.mode != 'refresh-baselines'
+        if: matrix.shard == 4 && inputs.mode != 'refresh-baselines'
         run: npm test -- tests/discoverability.spec.ts --project=${{ matrix.project }}
         env:
           TEST_SITE_BASE_PATH: ""
@@ -129,7 +169,7 @@ jobs:
         run: npm test -- tests/ascent.spec.ts tests/climb-visual.spec.ts --grep snapshot --update-snapshots=all
 
       - name: Verify contact delivery with a mocked Web3Forms endpoint
-        if: matrix.shard == 1 && inputs.mode != 'refresh-baselines'
+        if: matrix.shard == 4 && inputs.mode != 'refresh-baselines'
         run: npm run test:contact-delivery -- --project=${{ matrix.project }}
 
       - name: Upload browser metrics
@@ -161,19 +201,21 @@ jobs:
 
   verify:
     if: always()
-    needs: [static-checks, browser-tests]
+    needs: [static-checks, build-exports, browser-tests]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - name: Require static checks and every browser shard to pass
+      # A rerun can fetch the previous attempt's export, so a failed build must also block here.
+      - name: Require static checks, test exports and every browser shard to pass
         env:
           STATIC_RESULT: ${{ needs.static-checks.result }}
+          EXPORTS_RESULT: ${{ needs.build-exports.result }}
           BROWSER_RESULT: ${{ needs.browser-tests.result }}
-        run: test "$STATIC_RESULT" = success && test "$BROWSER_RESULT" = success
+        run: test "$STATIC_RESULT" = success && test "$EXPORTS_RESULT" = success && test "$BROWSER_RESULT" = success
 
   collect-metrics:
     if: always()
-    needs: [static-checks, browser-tests]
+    needs: [static-checks, build-exports, browser-tests]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     continue-on-error: true
