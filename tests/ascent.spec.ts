@@ -25,6 +25,7 @@ test("conventional navigation reaches sections and keeps Climb view in the mobil
 
   await page.getByRole("link", { name: "Diego Martinez, home", exact: true }).click();
   await expect(page).toHaveURL(/#trailhead$/);
+  await expect(navigation.locator('[aria-current="location"]')).toHaveCount(0);
   await page.getByRole("link", { name: "Contact me" }).click();
   await expect(page).toHaveURL(/#summit$/);
   await expect(navigation.getByRole("link", { name: "Contact", exact: true })).toHaveAttribute("aria-current", "location");
