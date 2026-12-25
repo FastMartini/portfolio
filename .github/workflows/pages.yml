@@ -178,7 +178,7 @@ jobs:
         # Browser setup takes about as long as build-exports, so run both at once and wait here.
         env:
           GH_TOKEN: ${{ github.token }}
-        run: timeout 300 bash -c 'until gh run download "$GITHUB_RUN_ID" --name test-exports --dir test-exports; do sleep 5; done'
+        run: timeout 300 bash -c "until gh run download $GITHUB_RUN_ID --name test-exports --dir test-exports; do sleep 5; done"
 
       - name: Test the production static export
         if: inputs.mode != 'refresh-baselines'
