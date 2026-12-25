@@ -21,7 +21,7 @@ Tests tagged `@detailed` check scenery geometry, rendering while scrolling, anim
 
 ## Weekly run
 
-Every Monday the full suite runs on `main`, in all three browsers and with every site configuration, to catch anything targeted pull requests missed. If it finds a regression that a targeted run should have caught, remove that area from `targetedAreas` in `scripts/ci/changes.mjs`. Add it back once a test catches the regression and the area selects that test. GitHub disables scheduled runs after 60 days without repository activity. You can turn them back on in the Actions tab.
+Every Monday the full suite runs on `main`, in all three browsers and with every site configuration, to catch anything targeted pull requests missed. If a test fails, find the pull request that broke it and open its last run in the Actions tab. The run summary lists the suites that were selected. If the failing suite is missing, or the failing test is tagged `@detailed` and those were omitted, the targeted run missed the regression. In that case, remove the area of the changed files from `targetedAreas` in `scripts/ci/changes.mjs`. Add it back once a test catches the regression and the area selects that test. GitHub disables scheduled runs after 60 days without repository activity. You can turn them back on in the Actions tab.
 
 ## Manual runs
 
