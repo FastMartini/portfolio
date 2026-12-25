@@ -26,8 +26,33 @@ export async function onlyCosmeticWorkflows(paths, base, head) {
   }
 }
 
-// Only documentation and cosmetic workflow edits may skip the browser jobs.
-export function lightweight(paths, cosmetic) {
+// Areas whose test mapping has matched a full run. Remove one here to restore full coverage for it.
+const targetedAreas = new Set(["about"]);
+
+// Return "lightweight", "full" or "targeted-<areas>".
+export function planMode(paths, cosmetic) {
   const { areas, full } = selectChanges(paths, cosmetic);
-  return !full && areas.every(area => area === "docs" || area === "workflow");
+  if (full) return "full";
+  const features = areas.filter(area => area !== "docs" && area !== "workflow");
+  if (!features.length) return "lightweight";
+  return features.every(area => targetedAreas.has(area)) ? `targeted-${features.join("-")}` : "full";
+}
+
+const configurations = ["default", "domain-root", "mocked-delivery"];
+
+// Describe the browser jobs for a run. A targeted run uses one job per selected browser.
+export function browserJobs(mode, groups = []) {
+  if (mode === "lightweight") return [];
+  if (mode === "baseline-refresh") {
+    return [{ project: "chromium", shard: 1, shards: 1, configurations: ["default"], tests: "", count: 0 }];
+  }
+  if (mode === "full") {
+    return ["chromium", "firefox-adaptive", "webkit-adaptive"].flatMap(project => [1, 2, 3, 4].map(shard => ({
+      project, shard, shards: 4, configurations: shard === 4 ? configurations : ["default"], tests: "", count: 0,
+    })));
+  }
+  return groups.filter(group => group.configuration === "default" && group.ids.length).map(({ project, tests, ids }) => ({
+    project, shard: 1, shards: 1, tests: tests.join("\n"), count: ids.length,
+    configurations: groups.filter(group => group.project === project && group.ids.length).map(group => group.configuration),
+  }));
 }

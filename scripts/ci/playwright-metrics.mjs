@@ -50,10 +50,19 @@ export default class PlaywrightMetrics {
     } catch {
       console.warn("Could not save Playwright metrics.");
     }
+    const expected = Number(process.env.CI_EXPECTED_TESTS);
+    if (expected && metrics.configuration === "default" && tests.length !== expected) {
+      console.error(`The plan selected ${expected} tests, but Playwright found ${tests.length}.`);
+      return { status: "failed" };
+    }
     if (metrics.project === "chromium" && metrics.configuration === "default") {
-      const missed = tests.filter(test => essentialCases.has(caseName(test)) && test.results.at(-1)?.status !== "passed");
+      const found = tests.filter(test => essentialCases.has(caseName(test)));
+      const passed = new Set(found.filter(test => test.results.at(-1)?.status === "passed").map(caseName));
+      // Shards share the essential cases. A targeted run must include all of them.
+      const required = expected ? [...essentialCases] : found.map(caseName);
+      const missed = required.filter(name => !passed.has(name));
       if (missed.length) {
-        console.error("Essential Chromium tests did not pass:", missed.map(caseName));
+        console.error("Essential Chromium tests did not pass:", missed);
         return { status: "failed" };
       }
     }

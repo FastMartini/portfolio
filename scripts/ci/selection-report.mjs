@@ -1,7 +1,7 @@
 import { appendFileSync, writeFileSync } from "node:fs";
 import { basename } from "node:path";
 import { caseName, essentialCases } from "./check-coverage.mjs";
-import { changedPaths, lightweight, onlyCosmeticWorkflows } from "./changes.mjs";
+import { changedPaths, onlyCosmeticWorkflows, planMode } from "./changes.mjs";
 import { selectChanges } from "./select.mjs";
 
 const extraRuns = {
@@ -34,6 +34,11 @@ export function selectionPlan(paths, projects, cosmetic = false) {
       }
       groups.push({
         project: project.title, configuration, suites, ids: selected.map(test => test.id),
+        // Lines for Playwright's --test-list, which accepts whole files or single tests.
+        tests: [...new Set(selected.map(test => {
+          const suite = basename(test.location.file);
+          return plan.suites.includes(suite) ? suite : [suite, ...test.titlePath().slice(3)].join(" › ");
+        }))],
         omitted: available.length - selected.length,
       });
     }
@@ -52,7 +57,8 @@ function summary(plan) {
   return [
     "## Proposed CI selection",
     "",
-    (plan.lightweight ? "Browser jobs are skipped. " : "The full suite still runs. ") + plan.reasons.join(". ") + ".",
+    (plan.mode === "lightweight" ? "Browser jobs are skipped. "
+      : plan.mode === "full" ? "The full suite still runs. " : "Only the selected tests run. ") + plan.reasons.join(". ") + ".",
     "",
     "Areas: " + (plan.areas.join(", ") || "unknown"),
     "",
@@ -80,7 +86,7 @@ export default class SelectionReporter {
       const paths = changedPaths(PR_BASE_SHA, PR_HEAD_SHA);
       const cosmetic = await onlyCosmeticWorkflows(paths, PR_BASE_SHA, PR_HEAD_SHA);
       const plan = selectionPlan(paths, this.projects, cosmetic);
-      plan.lightweight = lightweight(paths, cosmetic);
+      plan.mode = planMode(paths, cosmetic);
       plan.elapsedMs = Math.round(process.uptime() * 1000);
       writeFileSync("selection.json", JSON.stringify(plan));
       if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary(plan));

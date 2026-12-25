@@ -9,7 +9,7 @@ import { essentialCases } from "./check-coverage.mjs";
 const available = new Set(readdirSync(new URL("../../tests/", import.meta.url)));
 for (const [path, area, required] of [
   ["docs/adr/removed.md", "docs", []],
-  ["components/about/PhotoRing.tsx", "about", ["about-redesign", "about-interaction", "base-camp-gallery"]],
+  ["components/about/PhotoRing.tsx", "about", ["about-redesign", "about-interaction", "ascent", "base-camp-gallery", "external-links"]],
   ["content/contact.ts", "summit", ["summit-register", "summit-delivery"]],
   ["components/climb/weather.ts", "climb", ["climb-panel", "climb-audio", "climb-rendering", "climb-visual", "climb-adaptive"]],
   ["app/theme.css", "theme", ["theme", "ascent", "climb-visual"]],
@@ -53,7 +53,7 @@ const chromium = {
   allTests: () => [...essentialCases, ...[...available].filter(file => file.endsWith(".spec.ts")).map(file => file + ": other")]
     .map(id => {
       const [file, title] = id.split(": ");
-      return { id, title, location: { file } };
+      return { id, title, location: { file }, titlePath: () => ["", "chromium", file, title] };
     }),
 };
 

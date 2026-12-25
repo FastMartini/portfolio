@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { appendFileSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { renderReport } from "./report-metrics.mjs";
+import { renderReport, replacedScenario } from "./report-metrics.mjs";
 
 const current = JSON.parse(readFileSync("ci-performance.json", "utf8"));
 const baseline = JSON.parse(readFileSync(new URL("./baseline.json", import.meta.url), "utf8"));
@@ -30,7 +30,9 @@ function loadHistory(samples) {
   const deadline = Date.now() + 90000;
   const workflow = `repos/${GITHUB_REPOSITORY}/actions/workflows/pages.yml`;
   const seen = new Set();
+  const replaced = replacedScenario(current);
   let previousCount = 0;
+  let recentCount = 0;
   for (let page = 1; ; page++) {
     const runs = JSON.parse(gh("api", `${workflow}/runs?status=success&per_page=100&page=${page}`,
       "--jq", "[.workflow_runs[] | {id,run_number,run_attempt}]"));
@@ -41,10 +43,11 @@ function loadHistory(samples) {
       seen.add(run.id);
       const sample = download(run);
       if (sample?.schemaVersion !== current.schemaVersion || sample.runId !== String(run.id)
-          || sample.attempt !== run.run_attempt || !sample.complete || sample.scenario !== current.scenario) continue;
+          || sample.attempt !== run.run_attempt || !sample.complete || ![replaced, current.scenario].includes(sample.scenario)) continue;
       samples.push(sample);
-      if (sample.phase === current.phase - 1) previousCount++;
-      if (samples.length >= 10 && (current.phase === 1 || previousCount >= 10)) return;
+      if (sample.scenario === current.scenario) recentCount++;
+      if (sample.scenario === replaced && sample.phase === current.phase - 1) previousCount++;
+      if (recentCount >= 10 && (current.phase === 1 || previousCount >= 10)) return;
     }
     if (runs.length < 100) return;
   }
