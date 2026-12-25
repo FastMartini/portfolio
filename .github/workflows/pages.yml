@@ -94,12 +94,14 @@ jobs:
           retention-days: 1
 
   browser-tests:
-    needs: build-exports
     name: ${{ matrix.project }} (${{ matrix.shard }}/4)
     env:
       CI_METRICS_DIR: ci-metrics
       CI_EXPORTS_DIR: test-exports
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read
     timeout-minutes: 45
     strategy:
       fail-fast: false
@@ -145,17 +147,17 @@ jobs:
           echo "${{ steps.node.outputs.cache-hit }}" > "$CI_METRICS_DIR/cache-hit"
 
       - name: Download the shared test exports
-        uses: actions/download-artifact@v4
-        with:
-          name: test-exports
-          path: test-exports
+        # Browser setup takes about as long as build-exports, so run both at once and wait here.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: timeout 300 bash -c 'until gh run download "$GITHUB_RUN_ID" --name test-exports --dir test-exports; do sleep 5; done'
 
       - name: Test the production static export
         if: inputs.mode != 'refresh-baselines'
         run: npm test -- --project=${{ matrix.project }} --shard=${{ matrix.shard }}/4
 
       - name: Verify custom-domain metadata and routing without a project base path
-        if: matrix.shard == 1 && inputs.mode != 'refresh-baselines'
+        if: matrix.shard == 4 && inputs.mode != 'refresh-baselines'
         run: npm test -- tests/discoverability.spec.ts --project=${{ matrix.project }}
         env:
           TEST_SITE_BASE_PATH: ""
@@ -167,7 +169,7 @@ jobs:
         run: npm test -- tests/ascent.spec.ts tests/climb-visual.spec.ts --grep snapshot --update-snapshots=all
 
       - name: Verify contact delivery with a mocked Web3Forms endpoint
-        if: matrix.shard == 1 && inputs.mode != 'refresh-baselines'
+        if: matrix.shard == 4 && inputs.mode != 'refresh-baselines'
         run: npm run test:contact-delivery -- --project=${{ matrix.project }}
 
       - name: Upload browser metrics

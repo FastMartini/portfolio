@@ -55,7 +55,7 @@ for (const job of readJobs()) {
   } catch {
     warnings.push("Incomplete Playwright data for " + job.name);
   }
-  const expected = !refresh && shard === "1" ? ["default", "domain-root", "mocked-delivery"] : ["default"];
+  const expected = !refresh && shard === "4" ? ["default", "domain-root", "mocked-delivery"] : ["default"];
   if (reports.length !== expected.length ||
       expected.some(config => !reports.some(report => report.configuration === config && report.project === project))) {
     warnings.push("Unexpected test reports for " + job.name);
