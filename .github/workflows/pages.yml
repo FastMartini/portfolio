@@ -253,6 +253,10 @@ jobs:
         env:
           NEEDS: ${{ toJSON(needs) }}
         run: node scripts/ci/verify.mjs
+      # scripts/ci/release-check.mjs looks for this step. Keep the names in sync.
+      - name: Confirm the full suite passed
+        if: needs.plan.outputs.mode == 'full'
+        run: echo "Every test passed in every browser and configuration."
 
   collect-metrics:
     if: always()

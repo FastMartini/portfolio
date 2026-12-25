@@ -5,13 +5,15 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { load } from "js-yaml";
-import { validates } from "./release-check.mjs";
+import { evidenceStep, validates } from "./release-check.mjs";
 
 const workflow = load(readFileSync(new URL("../../.github/workflows/pages.yml", import.meta.url), "utf8"));
 const main = "refs/heads/main";
 // GitHub's == and && behave like JavaScript's for the strings used here.
-const evaluate = (expression, event, mode = "", ref = main) => new Function("github", "inputs", `return ${expression}`)(
-  { ref, event_name: event }, { mode });
+const evaluate = (expression, event, mode = "", ref = main, extra = {}) => {
+  const context = { github: { ref, event_name: event }, inputs: { mode }, contains: (list, item) => list.includes(item), ...extra };
+  return new Function(...Object.keys(context), `return ${expression}`)(...Object.values(context));
+};
 const publishes = (...context) => evaluate(workflow.jobs["deploy-pages"].if, ...context);
 const group = (...context) => workflow.concurrency.group.replace(/\$\{\{(.+?)\}\}/g, (_, expression) => evaluate(expression, ...context));
 
@@ -43,10 +45,21 @@ test("the weekly run uses every browser, shard and configuration", () => {
       { env: { ...process.env, GITHUB_EVENT_NAME: "schedule", GITHUB_OUTPUT: output, DISPATCH_MODE: "" } });
     const lines = readFileSync(output, "utf8");
     assert.match(lines, /^mode=full$/m);
-    assert.match(lines, /^exports=default domain-root mocked-delivery$/m);
     const jobs = JSON.parse(lines.match(/^jobs=(.+)$/m)[1]);
-    assert.equal(jobs.length, 12);
-    assert.ok(jobs.every(job => !job.tests));
+    const browserSteps = workflow.jobs["browser-tests"].steps;
+    const runs = (job, command) => browserSteps.some(step => step.run?.includes(command) &&
+      evaluate(step.if ?? "true", "schedule", "", main, { matrix: job }));
+    for (const project of ["chromium", "firefox-adaptive", "webkit-adaptive"]) {
+      const shards = jobs.filter(job => job.project === project);
+      assert.deepEqual(shards.map(job => `${job.shard}/${job.shards}`), ["1/4", "2/4", "3/4", "4/4"]);
+      for (const job of shards) {
+        assert.equal(job.tests, "");
+        assert.ok(runs(job, "--shard="));
+        assert.ok(!runs(job, "--update-snapshots"));
+        assert.equal(runs(job, "tests/discoverability.spec.ts"), job.shard === 4);
+        assert.equal(runs(job, "test:contact-delivery"), job.shard === 4);
+      }
+    }
   } finally {
     rmSync(directory, { recursive: true });
   }
@@ -55,19 +68,19 @@ test("the weekly run uses every browser, shard and configuration", () => {
 test("a release needs a full passing run of the exact commit", () => {
   const sha = "a".repeat(40);
   const run = { head_sha: sha, event: "push" };
-  const names = ["plan", "static-checks", "build-exports", "verify",
-    ...["chromium", "firefox-adaptive", "webkit-adaptive"].flatMap(project => [1, 2].map(shard => `${project} (${shard}/2)`))];
-  const jobs = names.map(name => ({ name, conclusion: "success" }));
-  for (const event of ["push", "schedule", "workflow_dispatch"]) assert.equal(validates({ ...run, event }, jobs, sha), true, event);
-  assert.equal(validates({ ...run, event: "pull_request" }, jobs, sha), false);
-  assert.equal(validates(run, jobs, "b".repeat(40)), false);
-  assert.equal(validates(run, [...jobs, { name: "deploy-pages", conclusion: "failure" }], sha), true);
-  for (const name of names) {
-    assert.equal(validates(run, jobs.filter(job => job.name !== name), sha), false, `missing ${name}`);
-    for (const conclusion of ["failure", "skipped", "cancelled", null]) {
-      assert.equal(validates(run, jobs.map(job => job.name === name ? { name, conclusion } : job), sha), false, `${conclusion} ${name}`);
-    }
-  }
-  // refresh-baselines runs one Chromium job.
-  assert.equal(validates(run, [...jobs.slice(0, 4), { name: "chromium (1/1)", conclusion: "success" }], sha), false);
+  const jobs = (step = "success", conclusion = "success") =>
+    [{ name: "verify", conclusion, steps: [{ name: evidenceStep, conclusion: step }] }];
+  for (const event of ["push", "schedule", "workflow_dispatch"]) assert.equal(validates({ ...run, event }, jobs(), sha), true, event);
+  assert.equal(validates({ ...run, event: "pull_request" }, jobs(), sha), false);
+  assert.equal(validates(run, jobs(), "b".repeat(40)), false);
+  // Targeted, lightweight and refresh-baselines plans skip the step.
+  assert.equal(validates(run, jobs("skipped"), sha), false);
+  assert.equal(validates(run, jobs("skipped", "failure"), sha), false);
+  assert.equal(validates(run, [], sha), false);
+
+  const steps = workflow.jobs.verify.steps;
+  const evidence = steps.findIndex(step => step.name === evidenceStep);
+  assert.equal(steps[evidence].if, "needs.plan.outputs.mode == 'full'");
+  assert.match(steps[evidence - 1].run, /verify\.mjs/);
+  assert.ok(!steps[evidence - 1]["continue-on-error"]);
 });

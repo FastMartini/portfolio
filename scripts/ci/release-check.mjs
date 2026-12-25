@@ -1,17 +1,16 @@
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-const projects = ["chromium", "firefox-adaptive", "webkit-adaptive"];
+export const evidenceStep = "Confirm the full suite passed";
 
-// Whether a run tested this exact commit in full. Pull request runs test a merge commit, and may select fewer tests.
+// Whether a run tested this exact commit in full. Pull request runs test a merge commit instead.
+// The verify job reaches the evidence step only if every required job passed and the plan was full. It runs again
+// whenever a failed job does, so the latest attempt always includes it.
 export function validates(run, jobs, sha) {
   if (run.head_sha !== sha || !["push", "schedule", "workflow_dispatch"].includes(run.event)) return false;
-  const passed = new Set(jobs.filter(job => job.conclusion === "success").map(job => job.name));
-  if (!["plan", "static-checks", "build-exports", "verify"].every(name => passed.has(name))) return false;
-  return projects.every(project => {
-    const shards = jobs.map(job => job.name.match(/^(.+) \(\d+\/(\d+)\)$/)).find(match => match?.[1] === project)?.[2];
-    return shards && Array.from({ length: Number(shards) }, (_, i) => `${project} (${i + 1}/${shards})`).every(name => passed.has(name));
-  });
+  const verify = jobs.find(job => job.name === "verify");
+  return verify?.conclusion === "success" &&
+    verify.steps.some(step => step.name === evidenceStep && step.conclusion === "success");
 }
 
 function main(ref) {
@@ -31,7 +30,7 @@ If it is the latest commit on main, start one with:
 Otherwise, put the commit on a temporary branch first:
   git push origin ${sha}:refs/heads/release-check
   gh workflow run pages.yml --ref release-check -f mode=validate
-Run this command again when the run finishes.`);
+Run this command again when the run finishes. Commits from before this check was added cannot pass it.`);
   process.exitCode = 1;
 }
 

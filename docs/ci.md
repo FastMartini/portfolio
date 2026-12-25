@@ -42,4 +42,4 @@ git fetch origin --tags
 node scripts/ci/release-check.mjs origin/main
 ```
 
-You can pass any commit, tag or branch. The command needs the GitHub CLI and changes nothing. It accepts a push, weekly, `validate` or `deploy` run of that commit if every browser job passed. Pull request runs don't count, because they test a merge commit. If no run qualifies, the command fails and prints how to start one.
+You can pass any commit, tag or branch. The command needs the GitHub CLI and changes nothing. It accepts a push, weekly, `validate` or `deploy` run of that commit if the plan was full and every job passed. Pull request runs don't count, because they test a merge commit. If no run qualifies, the command fails and prints how to start one. Commits from before this check was added cannot pass it, so release a newer one.
