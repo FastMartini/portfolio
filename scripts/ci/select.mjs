@@ -2,7 +2,8 @@ const suitesByArea = {
   docs: [],
   // Deliberate About regressions failed ascent and external-links in a full run, so both belong here.
   about: ["about-interaction", "about-redesign", "ascent", "base-camp-gallery", "external-links", "portfolio"],
-  summit: ["summit-register", "summit-delivery", "home-navigation", "external-links"],
+  // The Summit artwork, contour and snapshot tests are in ascent.
+  summit: ["ascent", "external-links", "home-navigation", "summit-delivery", "summit-register"],
   climb: [
     "climb-adaptive", "climb-audio", "climb-behavior", "climb-content", "climb-landmarks",
     "climb-mountain", "climb-panel", "climb-rendering", "climb-review", "climb-transition",
@@ -19,7 +20,8 @@ const suitesByArea = {
 function areaFor(path) {
   if (/^(README|AGENTS|GLOSSARY)\.md$|^docs\/.+\.md$/.test(path)) return "docs";
   if (/^\.github\/workflows\/.+\.ya?ml$/.test(path)) return "workflow";
-  if (/^components\/about\/|^public\/about\/|^content\/about\.ts$/.test(path)) return "about";
+  // The trail, wheel and about.css in this folder also affect the rest of List View, so they stay shared.
+  if (/^components\/about\/(About\.tsx|PhotoRing\.tsx|ring\.ts)$|^public\/about\/|^content\/about\.ts$/.test(path)) return "about";
   if (/^components\/summit\/|^content\/contact\.ts$/.test(path)) return "summit";
   if (path.startsWith("components/climb/")) return "climb";
   if (path.startsWith("components/theme/") || path === "app/theme.css") return "theme";

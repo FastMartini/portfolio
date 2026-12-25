@@ -10,7 +10,7 @@ const available = new Set(readdirSync(new URL("../../tests/", import.meta.url)))
 for (const [path, area, required] of [
   ["docs/adr/removed.md", "docs", []],
   ["components/about/PhotoRing.tsx", "about", ["about-redesign", "about-interaction", "ascent", "base-camp-gallery", "external-links"]],
-  ["content/contact.ts", "summit", ["summit-register", "summit-delivery"]],
+  ["content/contact.ts", "summit", ["ascent", "summit-register", "summit-delivery"]],
   ["components/climb/weather.ts", "climb", ["climb-panel", "climb-audio", "climb-rendering", "climb-visual", "climb-adaptive"]],
   ["app/theme.css", "theme", ["theme", "ascent", "climb-visual"]],
   ["public/resume/cv.pdf", "resume", ["portfolio", "home-navigation"]],
@@ -28,7 +28,7 @@ for (const [path, area, required] of [
 }
 
 test("combine both sides of renames, retain docs and deduplicate suites", () => {
-  const plan = selectChanges(["components/about/card.tsx", "components/summit/card.tsx",
+  const plan = selectChanges(["components/about/ring.ts", "components/summit/card.tsx",
     "content/contact.ts", "README.md", "components/climb/StopCards.tsx"]);
   assert.deepEqual(plan.areas, ["about", "climb", "docs", "summit"]);
   assert.equal(plan.full, false);
@@ -40,7 +40,7 @@ test("combine both sides of renames, retain docs and deduplicate suites", () => 
 test("uncertain or shared changes take precedence over feature selections", () => {
   for (const path of [".github/workflows/pages.yml", "package-lock.json", "content/journey.ts",
     "app/page.tsx", "tests/helpers/climb.ts", "scripts/ci/select.mjs", "app/work/new/page.mdx",
-    "public/README.md", "unmapped"]) {
+    "public/README.md", "unmapped", "components/about/wheel.ts", "components/about/about.css"]) {
     const plan = selectChanges(["content/about.ts", path]);
     assert.equal(plan.full, true, path);
     assert.ok(plan.reasons.some(reason => reason.includes("full coverage")));
