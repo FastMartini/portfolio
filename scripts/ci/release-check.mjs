@@ -4,21 +4,22 @@ import { fileURLToPath } from "node:url";
 export const evidenceStep = "Confirm the full suite passed";
 
 // Whether a run tested this exact commit in full. Pull request runs test a merge commit instead.
-// The verify job reaches the evidence step only if every required job passed and the plan was full. It runs again
-// whenever a failed job does, so the latest attempt always includes it.
+// The verify job reaches the evidence step only if every required job passed and the plan was full. Its latest result
+// counts, which is in an earlier attempt if only the deployment was rerun.
 export function validates(run, jobs, sha) {
   if (run.head_sha !== sha || !["push", "schedule", "workflow_dispatch"].includes(run.event)) return false;
-  const verify = jobs.find(job => job.name === "verify");
+  const verify = jobs.filter(job => job.name === "verify").sort((a, b) => b.run_attempt - a.run_attempt)[0];
   return verify?.conclusion === "success" &&
     verify.steps.some(step => step.name === evidenceStep && step.conclusion === "success");
 }
 
 function main(ref) {
   const run = (command, ...args) => execFileSync(command, args, { encoding: "utf8" }).trim();
-  const api = path => JSON.parse(run("gh", "api", `repos/{owner}/{repo}/actions/${path}`));
+  const api = (path, key) => JSON.parse(run("gh", "api", "--paginate", "--slurp", `repos/{owner}/{repo}/actions/${path}`))
+    .flatMap(page => page[key]);
   const sha = run("git", "rev-parse", "--verify", "--end-of-options", `${ref}^{commit}`);
-  const match = api(`workflows/pages.yml/runs?head_sha=${sha}&per_page=100`).workflow_runs
-    .find(candidate => validates(candidate, api(`runs/${candidate.id}/jobs?per_page=100`).jobs, sha));
+  const match = api(`workflows/pages.yml/runs?head_sha=${sha}&per_page=100`, "workflow_runs")
+    .find(candidate => validates(candidate, api(`runs/${candidate.id}/jobs?filter=all&per_page=100`, "jobs"), sha));
   if (match) {
     console.log(`${sha} passed the full suite: ${match.html_url}`);
     return;

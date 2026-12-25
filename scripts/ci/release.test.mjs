@@ -68,8 +68,8 @@ test("the weekly run uses every browser, shard and configuration", () => {
 test("a release needs a full passing run of the exact commit", () => {
   const sha = "a".repeat(40);
   const run = { head_sha: sha, event: "push" };
-  const jobs = (step = "success", conclusion = "success") =>
-    [{ name: "verify", conclusion, steps: [{ name: evidenceStep, conclusion: step }] }];
+  const jobs = (step = "success", conclusion = "success", run_attempt = 1) =>
+    [{ name: "verify", run_attempt, conclusion, steps: [{ name: evidenceStep, conclusion: step }] }];
   for (const event of ["push", "schedule", "workflow_dispatch"]) assert.equal(validates({ ...run, event }, jobs(), sha), true, event);
   assert.equal(validates({ ...run, event: "pull_request" }, jobs(), sha), false);
   assert.equal(validates(run, jobs(), "b".repeat(40)), false);
@@ -77,6 +77,10 @@ test("a release needs a full passing run of the exact commit", () => {
   assert.equal(validates(run, jobs("skipped"), sha), false);
   assert.equal(validates(run, jobs("skipped", "failure"), sha), false);
   assert.equal(validates(run, [], sha), false);
+  // Rerunning only the deployment leaves verify in the first attempt. Otherwise the latest verify decides.
+  assert.equal(validates(run, [{ name: "deploy-pages", run_attempt: 2, conclusion: "success" }, ...jobs()], sha), true);
+  assert.equal(validates(run, [...jobs(), ...jobs("skipped", "failure", 2)], sha), false);
+  assert.equal(validates(run, [...jobs("skipped", "failure"), ...jobs("success", "success", 2)], sha), true);
 
   const steps = workflow.jobs.verify.steps;
   const evidence = steps.findIndex(step => step.name === evidenceStep);
