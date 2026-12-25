@@ -1,4 +1,5 @@
 /** A progressively enhanced ring. React owns content; this controller owns transforms and gestures. */
+// Turns the server-rendered cards into a draggable ring. Returns a cleanup function.
 export function mountRing(root: HTMLElement, onFront: (index: number) => void, onTurn: () => void) {
   if (typeof ResizeObserver !== "function" || typeof matchMedia !== "function" || typeof requestAnimationFrame !== "function") return () => {};
   const stage = root.querySelector<HTMLElement>(".ring-stage")!, track = root.querySelector<HTMLElement>(".ring-track")!;
