@@ -65,6 +65,12 @@ test("discovery selects smoke once and moves delivery into its enabled export", 
   assert.deepEqual(root.ids, []);
 });
 
+test("reject a browser missing the selected delivery cases", () => {
+  const firefox = { title: "firefox-adaptive", allTests: () => chromium.allTests()
+    .filter(test => test.location.file !== "summit-delivery.spec.ts") };
+  assert.throws(() => selectionPlan(["content/contact.ts"], [chromium, firefox]), /mocked-delivery tests in firefox/);
+});
+
 test("count distinct builds and reject missing discovery", () => {
   const plan = paths => selectionPlan(paths, [chromium]);
   assert.equal(plan(["README.md"]).plannedBuilds, 0);

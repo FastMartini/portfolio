@@ -27,13 +27,13 @@ if (plan) {
     for (const id of proposed) {
       if (!results.has(id)) missing.push(id);
     }
-    for (const [id, outcome] of results) {
+    for (const [id, { name, outcome }] of results) {
       if (proposed.has(id)) {
         selected++;
       } else {
         omitted++;
         if (outcome === "unexpected" || outcome === "flaky") {
-          missed.push(`${group.project} / ${group.configuration} / ${id} (${outcome})`);
+          missed.push(`${group.project} / ${group.configuration} / ${name} (${outcome})`);
         }
       }
     }

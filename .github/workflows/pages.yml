@@ -58,7 +58,8 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: github.event_name == 'pull_request'
         with:
-          name: selection-${{ github.run_attempt }}
+          name: selection
+          overwrite: true
           path: selection.json
           if-no-files-found: error
 
@@ -197,7 +198,7 @@ jobs:
         if: github.event_name == 'pull_request'
         continue-on-error: true
         with:
-          name: selection-${{ github.run_attempt }}
+          name: selection
       - run: node scripts/ci/collect-metrics.mjs
         env:
           CI_REFRESH_BASELINES: ${{ inputs.mode == 'refresh-baselines' }}

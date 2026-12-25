@@ -54,6 +54,9 @@ export function selectionPlan(paths, projects, cosmetic = false) {
       });
       const suites = [...new Set(selected.map(test => basename(test.location.file)))].sort();
       for (const suite of suites) selectedSuites.add(suite);
+      if (extra && plan.suites.includes(extra) && !selected.length) {
+        throw new Error(`Missing ${configuration} tests in ${project.title}`);
+      }
       groups.push({
         project: project.title, configuration, suites, ids: selected.map(test => test.id),
         omitted: available.length - selected.length,
