@@ -10,7 +10,7 @@ const suitesByArea = {
     "climb-trees", "climb-viewport", "climb-visual", "home-navigation", "base-camp-gallery",
     "list-transition",
     // These open Climb too. A deliberate Climb regression failed theme in a full run.
-    "portfolio", "theme", "trailhead-photo",
+    "portfolio", "summit-register", "theme", "trailhead-photo",
   ],
   theme: ["theme", "ascent", "climb-visual", "about-interaction", "climb-behavior"],
   resume: ["home-navigation", "portfolio"],
@@ -19,16 +19,22 @@ const suitesByArea = {
   "membership-inference-attack": ["membership-inference", "discoverability"],
 };
 
+const climbFiles = new RegExp("^components/climb/(" + [
+  "(Markers|Mountain|MountainViewport|SceneRecovery|Sky|Snow|TeachingCarousel|TrailRail|WaypointPanel)\\.tsx",
+  "(environment|hud|marker-render|progress|quality|recovery|teaching-carousel|useClimbProgress|weather)\\.ts",
+  "(mountain|sky|teaching-carousel)\\.css",
+  "mountain/.+\\.ts",
+].join("|") + ")$");
+
 function areaFor(path) {
   if (/^(README|AGENTS|GLOSSARY)\.md$|^docs\/.+\.md$/.test(path)) return "docs";
   if (/^\.github\/workflows\/.+\.ya?ml$/.test(path)) return "workflow";
   // The trail, wheel and about.css in this folder also affect the rest of List View, so they stay shared.
   if (/^components\/about\/(About\.tsx|PhotoRing\.tsx|ring\.ts)$|^public\/about\/|^content\/about\.ts$/.test(path)) return "about";
-  if (/^components\/summit\/|^content\/contact\.ts$/.test(path)) return "summit";
-  // The wrapper, view switch, sound, inline Case Studies and climb.css also affect List View.
-  // StopCards shows About, contact and résumé content.
-  if (/^components\/climb\/((Climb|ViewToggle|AmbientSound|CaseStudies|StopCards)\.tsx|climb\.css|audio\/)/.test(path)) return "shared";
-  if (path.startsWith("components/climb/")) return "climb";
+  if (/^components\/summit\/(SummitRegister\.tsx|summit\.css)$|^content\/contact\.ts$/.test(path)) return "summit";
+  // Only files that affect nothing outside Climb. The wrapper, view switch, sound, inline Case Studies and
+  // climb.css also affect List View. StopCards shows About, contact and résumé content.
+  if (climbFiles.test(path)) return "climb";
   if (path.startsWith("components/theme/") || path === "app/theme.css") return "theme";
   if (/^public\/resume\/[^/]+\.pdf$/.test(path)) return "resume";
   const study = path.match(/^app\/work\/(momentumx|veritas|membership-inference-attack)\/page\.mdx$/);

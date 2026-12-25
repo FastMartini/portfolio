@@ -13,7 +13,7 @@ The [Pages workflow](../.github/workflows/pages.yml) verifies every pull request
 
 Static checks cover workflow syntax, local documentation links, types, lint and test discovery. Pushes to `main` and manual runs always use the full browser suite, except when refreshing snapshots.
 
-The `plan` job makes this decision in `scripts/ci/plan.mjs`. `scripts/ci/select.mjs` maps each area to its files and test suites. Files that also affect other parts of the site, such as `components/about/about.css` or `components/climb/climb.css`, belong to no area, so changing them runs the full suite. `scripts/ci/changes.mjs` lists the areas allowed to run fewer tests. If one misses a regression, remove it from that list to restore the full suite. The `verify` job fails if a job is skipped without the plan allowing it.
+The `plan` job makes this decision in `scripts/ci/plan.mjs`. `scripts/ci/select.mjs` maps each area to its files and test suites. Files that also affect other parts of the site, such as `components/about/about.css` or `components/climb/climb.css`, belong to no area. Neither do new component files for About, Climb or the Summit until you add them. Changing any of these runs the full suite. `scripts/ci/changes.mjs` lists the areas allowed to run fewer tests. If one misses a regression, remove it from that list to restore the full suite. The `verify` job fails if a job is skipped without the plan allowing it.
 
 ## Manual runs
 

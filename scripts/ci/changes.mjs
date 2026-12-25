@@ -41,7 +41,7 @@ export function planMode(paths, cosmetic) {
 const configurations = ["default", "domain-root", "mocked-delivery"];
 
 // Keep targeted jobs about as large as a full run's shards. Firefox and WebKit are slower.
-const testsPerJob = project => project === "chromium" ? 125 : 85;
+const testsPerJob = project => project === "chromium" ? 140 : 85;
 
 // Describe the browser jobs for a run. The last shard for each browser also runs the extra configurations.
 export function browserJobs(mode, groups = []) {

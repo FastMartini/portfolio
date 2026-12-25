@@ -35,7 +35,7 @@ test("target only validated areas and describe their browser jobs", () => {
   const many = Array.from({ length: 251 }, (_, index) => `${index}.spec.ts`);
   assert.deepEqual(browserJobs("targeted-climb", [group("chromium", "default", many), group("chromium", "domain-root", ["d"])])
     .map(({ shard, shards, count, configurations }) => [shard, shards, count, configurations.length]),
-  [[1, 3, 84, 1], [2, 3, 84, 1], [3, 3, 83, 2]]);
+  [[1, 2, 126, 1], [2, 2, 125, 2]]);
   assert.equal(browserJobs("full").length, 12);
   assert.deepEqual(browserJobs("lightweight"), []);
 });
