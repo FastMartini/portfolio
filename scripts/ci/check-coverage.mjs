@@ -21,7 +21,7 @@ export function caseName(test) {
 export default class CheckCoverage {
   onBegin(_config, suite) {
     const discovered = new Set(suite.allTests()
-      .filter(test => test.expectedStatus === "passed")
+      .filter(test => test.parent.project()?.name === "chromium" && test.expectedStatus === "passed")
       .map(caseName));
     this.missing = [...essentialCases].filter(name => !discovered.has(name));
   }

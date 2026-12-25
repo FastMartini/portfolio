@@ -6,12 +6,22 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      mode:
+        description: Validate the selected ref, refresh Linux snapshots, or deploy main
+        type: choice
+        default: validate
+        required: true
+        options:
+          - validate
+          - refresh-baselines
+          - deploy
 
 permissions:
   contents: read
 
 concurrency:
-  group: "pages-${{ github.ref }}"
+  group: pages-${{ github.ref }}-${{ (github.event_name == 'push' || inputs.mode == 'deploy') && 'deploy' || inputs.mode || github.event_name }}
   cancel-in-progress: true
 
 jobs:
@@ -19,7 +29,15 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
+      - name: Reject a deployment request outside main
+        if: inputs.mode == 'deploy' && github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Select main to deploy or choose validate for this ref."
+          exit 1
+
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -29,7 +47,21 @@ jobs:
       - run: npm run lint
       - run: node --test scripts/ci/*.test.mjs
       - name: Check essential test discovery
+        if: github.event_name != 'pull_request'
         run: npm test -- --list --project=chromium --reporter=./scripts/ci/check-coverage.mjs
+      - name: Check essential coverage and preview test selection
+        if: github.event_name == 'pull_request'
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: npm test -- --list --reporter=./scripts/ci/check-coverage.mjs,./scripts/ci/selection-report.mjs
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'pull_request'
+        with:
+          name: selection
+          overwrite: true
+          path: selection.json
+          if-no-files-found: error
 
   browser-tests:
     name: ${{ matrix.project }} (${{ matrix.shard }}/4)
@@ -40,8 +72,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        project: ${{ fromJSON(github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main' && '["chromium"]' || '["chromium", "firefox-adaptive", "webkit-adaptive"]') }}
-        shard: ${{ fromJSON(github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main' && '[1]' || '[1, 2, 3, 4]') }}
+        project: ${{ fromJSON(inputs.mode == 'refresh-baselines' && '["chromium"]' || '["chromium", "firefox-adaptive", "webkit-adaptive"]') }}
+        shard: ${{ fromJSON(inputs.mode == 'refresh-baselines' && '[1]' || '[1, 2, 3, 4]') }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -81,11 +113,11 @@ jobs:
           echo "${{ steps.node.outputs.cache-hit }}" > "$CI_METRICS_DIR/cache-hit"
 
       - name: Test the production static export
-        if: github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main'
+        if: inputs.mode != 'refresh-baselines'
         run: npm test -- --project=${{ matrix.project }} --shard=${{ matrix.shard }}/4
 
       - name: Verify custom-domain metadata and routing without a project base path
-        if: matrix.shard == 1 && (github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main')
+        if: matrix.shard == 1 && inputs.mode != 'refresh-baselines'
         run: npm test -- tests/discoverability.spec.ts --project=${{ matrix.project }}
         env:
           TEST_SITE_BASE_PATH: ""
@@ -93,11 +125,11 @@ jobs:
           TEST_SITE_PORT: "4180"
 
       - name: Refresh Linux visual baselines on a manually selected branch
-        if: github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main'
+        if: inputs.mode == 'refresh-baselines'
         run: npm test -- tests/ascent.spec.ts tests/climb-visual.spec.ts --grep snapshot --update-snapshots=all
 
       - name: Verify contact delivery with a mocked Web3Forms endpoint
-        if: matrix.shard == 1 && (github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main')
+        if: matrix.shard == 1 && inputs.mode != 'refresh-baselines'
         run: npm run test:contact-delivery -- --project=${{ matrix.project }}
 
       - name: Upload browser metrics
@@ -110,7 +142,7 @@ jobs:
           retention-days: 1
 
       - name: Upload refreshed Linux visual baselines
-        if: success() && github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main'
+        if: success() && inputs.mode == 'refresh-baselines'
         uses: actions/upload-artifact@v4
         with:
           name: visual-baselines-linux
@@ -162,7 +194,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs?per_page=100" > jobs.json
+      - uses: actions/download-artifact@v4
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        with:
+          name: selection
       - run: node scripts/ci/collect-metrics.mjs
+        env:
+          CI_REFRESH_BASELINES: ${{ inputs.mode == 'refresh-baselines' }}
       - uses: actions/upload-artifact@v4
         with:
           name: ci-performance-${{ github.run_attempt }}
@@ -173,9 +212,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/ci/summarize.mjs
+      - name: Compare the proposal with browser results
+        if: always() && github.event_name == 'pull_request'
+        run: node scripts/ci/compare-selection.mjs
 
   build-pages:
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'deploy'))
     needs: verify
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -213,7 +255,7 @@ jobs:
           path: out
 
   deploy-pages:
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'deploy'))
     needs: build-pages
     runs-on: ubuntu-latest
     timeout-minutes: 10
