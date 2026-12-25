@@ -20,6 +20,9 @@ test("a cold start shows scope and distinguishes zero references from missing hi
 test("compare a lightweight run with the original full run", () => {
   const light = { ...run, scenario: "lightweight", runnerMinutes: 2, browsers: [] };
   assert.match(renderReport(light, [], { ...run, scenario: "full" }), /Runner minutes \| 2 \| 100 \(-98.0%\)/);
+  const full = { ...run, runId: "3", phase: 1, runnerMinutes: 80 };
+  const report = renderReport({ ...light, scenario: "targeted-about" }, [full, { ...light, runId: "4", scenario: "targeted-about", runnerMinutes: 4 }], run);
+  assert.match(report, /Runner minutes \| 2 \| 100 .* \| 80 \(-97.5%\) \| 4 \(-50.0%\) \|/);
   assert.match(renderReport({ ...run, scenario: "baseline-refresh" }, [], run), /Runner minutes \| 100 \| unavailable/);
 });
 

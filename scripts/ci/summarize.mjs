@@ -31,6 +31,7 @@ function loadHistory(samples) {
   const workflow = `repos/${GITHUB_REPOSITORY}/actions/workflows/pages.yml`;
   const seen = new Set();
   let previousCount = 0;
+  let recentCount = 0;
   for (let page = 1; ; page++) {
     const runs = JSON.parse(gh("api", `${workflow}/runs?status=success&per_page=100&page=${page}`,
       "--jq", "[.workflow_runs[] | {id,run_number,run_attempt}]"));
@@ -41,10 +42,11 @@ function loadHistory(samples) {
       seen.add(run.id);
       const sample = download(run);
       if (sample?.schemaVersion !== current.schemaVersion || sample.runId !== String(run.id)
-          || sample.attempt !== run.run_attempt || !sample.complete || sample.scenario !== current.scenario) continue;
+          || sample.attempt !== run.run_attempt || !sample.complete || !["full", current.scenario].includes(sample.scenario)) continue;
       samples.push(sample);
+      if (sample.scenario === current.scenario) recentCount++;
       if (sample.phase === current.phase - 1) previousCount++;
-      if (samples.length >= 10 && (current.phase === 1 || previousCount >= 10)) return;
+      if (recentCount >= 10 && (current.phase === 1 || previousCount >= 10)) return;
     }
     if (runs.length < 100) return;
   }

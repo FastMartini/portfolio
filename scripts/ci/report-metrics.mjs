@@ -56,17 +56,18 @@ function budgets(current, recent, original) {
 }
 
 export function renderReport(current, history, baseline) {
-  const comparable = run => run?.complete === true && run.scenario === current.scenario;
+  // Narrower pull request runs also compare with the full suite they replace.
+  const replaced = current.scenario === "baseline-refresh" ? current.scenario : "full";
+  const usable = run => run?.complete === true && [current.scenario, replaced].includes(run.scenario);
   const seen = new Set([String(current.runId)]);
   const prior = history.filter(run => {
-    if (!comparable(run) || !run.runId || seen.has(String(run.runId))) return false;
+    if (!usable(run) || !run.runId || seen.has(String(run.runId))) return false;
     seen.add(String(run.runId));
     return true;
   });
-  const recent = prior.slice(0, 10);
-  const previous = prior.filter(run => run.phase === current.phase - 1).slice(0, 10);
-  // Narrower pull request runs compare against the full suite they replace.
-  const original = baseline && current.scenario !== "baseline-refresh" ? baseline : null;
+  const recent = prior.filter(run => run.scenario === current.scenario).slice(0, 10);
+  const previous = prior.filter(run => run.scenario === replaced && run.phase === current.phase - 1).slice(0, 10);
+  const original = usable(baseline) ? baseline : null;
   const lines = [
     "## CI performance",
     "",
