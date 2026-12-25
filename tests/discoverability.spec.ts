@@ -34,6 +34,8 @@ for (const route of routes) {
     expect(image.headers()["content-type"]).toContain("image/png");
     const bytes = await image.body();
     expect(bytes.subarray(1, 4).toString()).toBe("PNG");
+    // A truncated image keeps a valid header but loses its end marker.
+    expect(bytes.subarray(-8, -4).toString()).toBe("IEND");
     expect(bytes.readUInt32BE(16)).toBe(1200);
     expect(bytes.readUInt32BE(20)).toBe(630);
     expect(bytes.byteLength).toBeLessThan(300_000);

@@ -10,8 +10,8 @@ test("skip browsers only for documentation and cosmetic workflow edits", () => {
   for (const paths of [["README.md"], ["docs/adr/0001.md", "GLOSSARY.md"]]) assert.equal(planMode(paths, false), "lightweight");
   assert.equal(planMode([workflow, "README.md"], true), "lightweight");
   assert.equal(planMode([workflow, "README.md"], false), "full");
-  for (const path of ["public/README.md", "docs/image.png", "content/journey.ts", "public/resume/cv.pdf",
-    "app/work/veritas/page.mdx", "scripts/ci/plan.mjs", "unknown"]) {
+  for (const path of ["public/README.md", "docs/image.png", "content/journey.ts", "public/resume/cv.txt",
+    "app/work/new/page.mdx", "scripts/ci/plan.mjs", "unknown"]) {
     assert.equal(planMode(["README.md", path], true), "full", path);
   }
   for (const paths of [null, []]) assert.equal(planMode(paths, true), "full");
@@ -23,6 +23,8 @@ test("target only validated areas and describe their browser jobs", () => {
   assert.equal(planMode(["content/about.ts", "content/contact.ts"], false), "targeted-about-summit");
   assert.equal(planMode(["app/theme.css", "components/climb/weather.ts"], false), "targeted-climb-theme");
   assert.equal(planMode(["components/climb/weather.ts"], false), "targeted-climb");
+  assert.equal(planMode(["public/resume/old.pdf", "public/resume/new.pdf"], false), "targeted-resume");
+  assert.equal(planMode(["public/social/veritas.png", "app/work/momentumx/page.mdx"], false), "targeted-momentumx-veritas");
   for (const path of [workflow, "components/climb/climb.css", "app/globals.css", "tests/about-redesign.spec.ts"]) {
     assert.equal(planMode(["content/about.ts", path], false), "full", path);
   }

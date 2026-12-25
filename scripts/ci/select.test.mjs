@@ -15,7 +15,7 @@ for (const [path, area, required] of [
   ["app/theme.css", "theme", ["theme", "ascent", "climb-visual", "about-redesign", "home-navigation", "summit-register"]],
   ["public/resume/cv.pdf", "resume", ["portfolio", "home-navigation"]],
   ...["momentumx", "veritas", "membership-inference-attack"].map(study =>
-    [`app/work/${study}/page.mdx`, study, [study.replace("-attack", ""), "discoverability"]]),
+    [`app/work/${study}/page.mdx`, study, [study.replace("-attack", ""), "discoverability", "climb-behavior", "climb-panel", "external-links", "portfolio", "theme"]]),
 ]) {
   test(`isolated ${area} uses existing suites`, () => {
     const plan = selectChanges([path]);
@@ -43,7 +43,8 @@ test("uncertain or shared changes take precedence over feature selections", () =
     "public/README.md", "unmapped", "components/about/wheel.ts", "components/about/about.css",
     "components/climb/Climb.tsx", "components/climb/StopCards.tsx", "components/climb/climb.css", "components/climb/audio/profile.ts",
     "components/climb/new.css", "components/climb/mountain/new.css", "components/summit/new.tsx",
-    "components/theme/theme.css", "components/theme/ThemeProvider.tsx"]) {
+    "components/theme/theme.css", "components/theme/ThemeProvider.tsx",
+    "app/work/case-study.module.css", "components/resume-link.tsx", "public/social/portfolio.png"]) {
     const plan = selectChanges(["content/about.ts", path]);
     assert.equal(plan.full, true, path);
     assert.ok(plan.reasons.some(reason => reason.includes("full coverage")));
