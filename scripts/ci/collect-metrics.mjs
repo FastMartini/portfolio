@@ -1,4 +1,5 @@
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { jobNames } from "./job-names.mjs";
 
 const { GITHUB_RUN_ID, GITHUB_RUN_ATTEMPT, GITHUB_SHA, GITHUB_EVENT_NAME } = process.env;
 const planned = JSON.parse(process.env.CI_JOBS || "[]");
@@ -28,17 +29,17 @@ const browsers = [];
 const builds = !planned.length ? 0 : readSample(`samples/metrics-${GITHUB_RUN_ATTEMPT}-exports`, "builds")?.split("\n").length ?? null;
 const jobs = [];
 for (const job of readJobs()) {
-  const match = job.name.match(/^(.+) \((\d+)\/\d+\)$/);
-  if (!match && !["plan", "static-checks", "build-exports"].includes(job.name)) continue;
+  const browser = planned.find(entry => entry.name === job.name);
+  if (!browser && ![jobNames.plan, jobNames["static-checks"], jobNames["build-exports"]].includes(job.name)) continue;
   if (!planned.length && job.conclusion === "skipped") continue;
   const start = Date.parse(job.started_at);
   const end = Date.parse(job.completed_at);
   if (!Number.isFinite(end - start)) warnings.push("Incomplete timing for " + job.name);
   if (!["success", "failure"].includes(job.conclusion)) warnings.push("Unfinished job " + job.name);
   jobs.push({ name: job.name, conclusion: job.conclusion, start, end, durationMs: end - start });
-  if (!match) continue;
+  if (!browser) continue;
 
-  const [, project, shard] = match;
+  const { project, shard, configurations: expected } = browser;
   const directory = `samples/metrics-${GITHUB_RUN_ATTEMPT}-${project}-${shard}`;
   const cache = readSample(directory, "cache-hit");
   const reports = [];
@@ -57,12 +58,11 @@ for (const job of readJobs()) {
   } catch {
     warnings.push("Incomplete Playwright data for " + job.name);
   }
-  const expected = planned.find(entry => entry.project === project && entry.shard === Number(shard))?.configurations ?? [];
   if (reports.length !== expected.length ||
       expected.some(config => !reports.some(report => report.configuration === config && report.project === project))) {
     warnings.push("Unexpected test reports for " + job.name);
   }
-  browsers.push({ project, shard, npmCacheHit: cache ? cache === "true" : null, reports });
+  browsers.push({ project, shard: String(shard), npmCacheHit: cache ? cache === "true" : null, reports });
 }
 
 if (browsers.length !== planned.length || jobs.length !== planned.length + (planned.length ? 3 : 2)) {

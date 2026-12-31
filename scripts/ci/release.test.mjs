@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { load } from "js-yaml";
+import { browserJobName, jobNames } from "./job-names.mjs";
 import { evidenceStep, validates } from "./release-check.mjs";
 
 const workflow = load(readFileSync(new URL("../../.github/workflows/pages.yml", import.meta.url), "utf8"));
@@ -36,6 +37,22 @@ test("validation on main cannot cancel a deployment", () => {
   for (const context of validations) assert.ok(!deploying.has(group(...context)), context.join());
 });
 
+test("run titles say what each run does", () => {
+  const title = (...context) => evaluate(workflow["run-name"].match(/^\$\{\{(.+)\}\}$/s)[1].trim(), ...context);
+  assert.equal(title("schedule"), "Weekly full test (no deploy)");
+  assert.equal(title("workflow_dispatch", "validate"), "Manual test (no deploy)");
+  assert.equal(title("workflow_dispatch", "refresh-baselines"), "Manual snapshot refresh (no deploy)");
+  assert.equal(title("workflow_dispatch", "deploy"), "Manual test and deploy");
+  // GitHub then shows the pull request title or commit message.
+  for (const event of ["pull_request", "push"]) assert.equal(title(event), "");
+});
+
+test("the CI scripts look up the job names GitHub shows", () => {
+  for (const [id, name] of Object.entries(jobNames)) assert.equal(workflow.jobs[id].name, name);
+  assert.equal(workflow.jobs["browser-tests"].name, "${{ matrix.name }}");
+  assert.equal(browserJobName({ project: "chromium", shard: 1, shards: 1 }), "Chrome tests");
+});
+
 test("the weekly run uses every browser, shard and configuration", () => {
   assert.equal(workflow.on.schedule.length, 1);
   const directory = mkdtempSync(join(tmpdir(), "plan-"));
@@ -46,6 +63,8 @@ test("the weekly run uses every browser, shard and configuration", () => {
     const lines = readFileSync(output, "utf8");
     assert.match(lines, /^mode=full$/m);
     const jobs = JSON.parse(lines.match(/^jobs=(.+)$/m)[1]);
+    assert.equal(new Set(jobs.map(job => job.name)).size, 12);
+    assert.equal(jobs.at(-1).name, "Safari tests, part 4 of 4");
     const browserSteps = workflow.jobs["browser-tests"].steps;
     const runs = (job, command) => browserSteps.some(step => step.run?.includes(command) &&
       evaluate(step.if ?? "true", "schedule", "", main, { matrix: job }));
@@ -69,8 +88,10 @@ test("a release needs a full passing run of the exact commit", () => {
   const sha = "a".repeat(40);
   const run = { head_sha: sha, event: "push" };
   const jobs = (step = "success", conclusion = "success", run_attempt = 1) =>
-    [{ name: "verify", run_attempt, conclusion, steps: [{ name: evidenceStep, conclusion: step }] }];
+    [{ name: jobNames.verify, run_attempt, conclusion, steps: [{ name: evidenceStep, conclusion: step }] }];
   for (const event of ["push", "schedule", "workflow_dispatch"]) assert.equal(validates({ ...run, event }, jobs(), sha), true, event);
+  // Runs from before the jobs were renamed still count.
+  assert.equal(validates(run, jobs().map(job => ({ ...job, name: "verify" })), sha), true);
   assert.equal(validates({ ...run, event: "pull_request" }, jobs(), sha), false);
   assert.equal(validates(run, jobs(), "b".repeat(40)), false);
   // Targeted, lightweight and refresh-baselines plans skip the step.
