@@ -1,4 +1,4 @@
-name: Verify and deploy portfolio
+name: Site checks
 # Pull requests and pushes leave this empty, so GitHub shows the pull request title or commit message.
 run-name: >-
   ${{ github.event_name == 'schedule' && 'Weekly full test (no deploy)'
