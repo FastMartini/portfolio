@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { appendFileSync, readFileSync } from "node:fs";
 import { browserJobs, changedPaths, onlyCosmeticWorkflows, planMode } from "./changes.mjs";
+import { browserJobName } from "./job-names.mjs";
 
 const { GITHUB_EVENT_NAME, GITHUB_OUTPUT, DISPATCH_MODE, PR_BASE_SHA, PR_HEAD_SHA } = process.env;
 
@@ -26,7 +27,7 @@ async function plan() {
 }
 
 const [mode, groups] = await plan();
-const jobs = browserJobs(mode, groups);
+const jobs = browserJobs(mode, groups).map(job => ({ name: browserJobName(job), ...job }));
 const exports = [...new Set(jobs.flatMap(job => job.configurations))];
 appendFileSync(GITHUB_OUTPUT, `mode=${mode}\njobs=${JSON.stringify(jobs)}\nexports=${exports.join(" ")}\n`);
 console.log(`Plan: ${mode}, ${jobs.length} browser jobs, exports: ${exports.join(", ") || "none"}`);

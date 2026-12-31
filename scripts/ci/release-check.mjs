@@ -1,14 +1,15 @@
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { jobNames } from "./job-names.mjs";
 
 export const evidenceStep = "Confirm the full suite passed";
 
 // Whether a run tested this exact commit in full. Pull request runs test a merge commit instead.
 // The verify job reaches the evidence step only if every required job passed and the plan was full. Its latest result
-// counts, which is in an earlier attempt if only the deployment was rerun.
+// counts, which is in an earlier attempt if only the deployment was rerun. Older runs show the job as "verify".
 export function validates(run, jobs, sha) {
   if (run.head_sha !== sha || !["push", "schedule", "workflow_dispatch"].includes(run.event)) return false;
-  const verify = jobs.filter(job => job.name === "verify").sort((a, b) => b.run_attempt - a.run_attempt)[0];
+  const verify = jobs.filter(job => ["verify", jobNames.verify].includes(job.name)).sort((a, b) => b.run_attempt - a.run_attempt)[0];
   return verify?.conclusion === "success" &&
     verify.steps.some(step => step.name === evidenceStep && step.conclusion === "success");
 }

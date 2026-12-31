@@ -1,4 +1,11 @@
 name: Verify and deploy portfolio
+# Pull requests and pushes leave this empty, so GitHub shows the pull request title or commit message.
+run-name: >-
+  ${{ github.event_name == 'schedule' && 'Weekly full test (no deploy)'
+  || inputs.mode == 'deploy' && 'Manual test and deploy'
+  || inputs.mode == 'refresh-baselines' && 'Manual snapshot refresh (no deploy)'
+  || inputs.mode == 'validate' && 'Manual test (no deploy)'
+  || '' }}
 
 on:
   pull_request:
@@ -28,7 +35,9 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # The CI scripts look up some of these job names. Keep them the same as in scripts/ci/job-names.mjs.
   plan:
+    name: Choose which tests to run
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
@@ -48,6 +57,7 @@ jobs:
         run: node scripts/ci/plan.mjs
 
   static-checks:
+    name: Check code, types and links
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -97,6 +107,7 @@ jobs:
           if-no-files-found: error
 
   build-exports:
+    name: Build test versions of the site
     needs: plan
     if: needs.plan.outputs.mode != 'lightweight'
     env:
@@ -131,7 +142,7 @@ jobs:
   browser-tests:
     needs: plan
     if: needs.plan.outputs.mode != 'lightweight'
-    name: ${{ matrix.project }} (${{ matrix.shard }}/${{ matrix.shards }})
+    name: ${{ matrix.name }}
     env:
       CI_METRICS_DIR: ci-metrics
       CI_EXPORTS_DIR: test-exports
@@ -242,6 +253,7 @@ jobs:
           retention-days: 7
 
   verify:
+    name: All required checks passed
     if: always()
     needs: [plan, static-checks, build-exports, browser-tests]
     runs-on: ubuntu-24.04
@@ -259,6 +271,7 @@ jobs:
         run: echo "Every test passed in every browser and configuration."
 
   collect-metrics:
+    name: Record test times
     if: always()
     needs: [plan, static-checks, build-exports, browser-tests]
     runs-on: ubuntu-24.04
@@ -306,6 +319,7 @@ jobs:
         run: node scripts/ci/compare-selection.mjs
 
   build-pages:
+    name: Build the live site
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'deploy'))
     needs: verify
     runs-on: ubuntu-latest
@@ -344,6 +358,7 @@ jobs:
           path: out
 
   deploy-pages:
+    name: Publish the live site
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'deploy'))
     needs: build-pages
     runs-on: ubuntu-latest
