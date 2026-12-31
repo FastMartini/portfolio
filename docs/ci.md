@@ -1,6 +1,6 @@
 # Continuous integration
 
-The [Pages workflow](../.github/workflows/pages.yml) verifies every pull request and deploys `main`.
+The [Pages workflow](../.github/workflows/pages.yml) verifies every pull request and deploys `main`. [CI performance results](./ci-results.md) records how long runs take and what the targeted runs save.
 
 ## Which checks run
 
