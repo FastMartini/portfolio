@@ -128,15 +128,16 @@ test("rapid reversals keep rendered surfaces and text continuous and honor the l
   await expect(page.getByRole("banner")).toHaveCSS("background-color", ground.light);
 });
 
-// The finished v1.1.0 heading shadows and letters.
-const finishedHeading = {
-  light: { ink: [31, 38, 33], shadow: "0 -0.012em 0 rgba(40, 15, 5, 0.42), 0 0.016em 0 rgba(255, 250, 235, 0.7), 0 0 0 transparent" },
-  dark: { ink: [236, 230, 210], shadow: "0 -0.012em 0 rgba(0, 0, 0, 0.6), 0 0.014em 0 rgba(236, 230, 210, 0.12), 0 0 0 transparent" },
+// The heading looks pressed into the page in both finished themes. Light matches v1.1.0.
+const pressedHeading = {
+  light: { ink: [31, 38, 33], wall: 0, shadow: "0 -0.012em 0 rgba(40, 15, 5, 0.42), 0 0.016em 0 rgba(255, 250, 235, 0.7), 0 0 0 transparent" },
+  dark: { ink: [236, 230, 210], wall: 1, shadow: "0 -0.012em 0 rgba(40, 15, 5, 0.42), 0 0.0081em 0 rgba(255, 250, 235, 0.183), 0 0 0 transparent" },
 };
+type HeadingSample = { ink: number[]; page: number; shadow: string; wall: number };
 
 for (const reducedMotion of ["no-preference", "reduce"] as const) for (const [from, to] of [["light", "dark"], ["dark", "light"], ["light", "light"]] as const) {
   const change = from === to ? "a change that turns back" : `a change to ${to}`;
-  test(`the heading's shadow follows its letters through ${change} when motion is ${reducedMotion}`, async ({ page }) => {
+  test(`the heading stays pressed in through ${change} when motion is ${reducedMotion}`, async ({ page }) => {
     await page.addInitScript((theme) => localStorage.setItem("portfolio-theme", theme), from);
     await page.emulateMedia({ reducedMotion });
     await page.clock.install();
@@ -144,8 +145,9 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) for (const [fr
     await page.clock.pauseAt(new Date(Date.now() + 60_000));
     const duration = reducedMotion === "reduce" ? 400 : 1600;
     await page.evaluate(({ shadows, reverse, duration }) => {
-      const heading = document.querySelector<HTMLElement>("#trailhead-title")!;
-      const button = document.querySelector<HTMLButtonElement>(".theme-toggle")!;
+      const heading = document.querySelector<HTMLElement>("#trailhead-title")!, line = heading.querySelector(".trailhead-title-line")!;
+      const button = document.querySelector<HTMLButtonElement>(".theme-toggle")!, root = heading.closest("[data-theme-root]")!;
+      const rgb = (value: string) => value.match(/[\d.]+/g)!.slice(0, 3).map(Number);
       // The browser resolves the finished em lengths at this heading's size.
       const settled = shadows.map((shadow) => {
         heading.style.textShadow = shadow;
@@ -153,34 +155,36 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) for (const [fr
         heading.style.textShadow = "";
         return value;
       });
-      const samples: { ink: number[]; shadow: string }[] = [], start = performance.now();
+      const samples: HeadingSample[] = [], start = performance.now();
       Reflect.set(window, "headingSamples", { settled, samples });
       function frame() {
-        const { color, textShadow } = getComputedStyle(heading), ink = color.match(/[\d.]+/g)!.slice(0, 3).map(Number);
-        samples.push({ ink, shadow: textShadow });
+        const { color, textShadow } = getComputedStyle(heading), ink = rgb(color);
+        samples.push({ ink, page: rgb(getComputedStyle(root).backgroundColor)[0], shadow: textShadow, wall: Number(getComputedStyle(line, "::after").opacity) });
         // Turn back once the letters are between their two colors.
         if (reverse && ink[0] > 60) { reverse = false; button.click(); }
         if (performance.now() - start < duration) requestAnimationFrame(frame);
       }
       button.click();
-      requestAnimationFrame(frame);
-    }, { shadows: [finishedHeading.light.shadow, finishedHeading.dark.shadow], reverse: from === to, duration });
+      frame(); // The click itself must not change the heading.
+    }, { shadows: [pressedHeading.light.shadow, pressedHeading.dark.shadow], reverse: from === to, duration });
     await page.clock.runFor(duration + 100);
-    const { settled: [light, dark], samples }: { settled: string[]; samples: { ink: number[]; shadow: string }[] } =
-      await page.evaluate(() => Reflect.get(window, "headingSamples"));
+    const { settled: [light, dark], samples }: { settled: string[]; samples: HeadingSample[] } = await page.evaluate(() => Reflect.get(window, "headingSamples"));
     const settled = { light, dark };
-    const distance = (ink: number[], theme: Theme) => Math.max(...ink.map((v, i) => Math.abs(v - finishedHeading[theme].ink[i])));
-    expect(samples[0].shadow).toBe(settled[from]);
-    expect(samples.at(-1)).toEqual({ ink: finishedHeading[to].ink, shadow: settled[to] });
+    expect(samples[0]).toMatchObject({ shadow: settled[from], wall: pressedHeading[from].wall });
+    expect(samples.at(-1)).toMatchObject({ ink: pressedHeading[to].ink, shadow: settled[to], wall: pressedHeading[to].wall });
     expect(samples.filter(({ shadow }) => shadow !== light && shadow !== dark).length, "frames between finished shadows").toBeGreaterThan(2);
-    for (const { ink, shadow } of samples) for (const theme of ["light", "dark"] as const) {
-      // Almost finished letters can round to their final color.
-      if (shadow === settled[theme]) expect(distance(ink, theme), `${theme} shadow with letters at ${ink}`).toBeLessThan(3);
+    const edges = samples.map(({ shadow }) => [...shadow.matchAll(/rgba\(([^)]+)\) \S+ (\S+)px/g)].map(([, color, y]) => [...color.split(",").map(Number), Number(y)]));
+    for (const [i, { ink, page: ground, wall }] of samples.entries()) {
+      const [upper, lower] = edges[i];
+      expect(upper, "the upper edge never changes").toEqual(edges[0][0]);
+      // The lit edge is always brighter than the page, by no more than it is in a finished theme.
+      const step = lower[3] * (lower[0] - ground);
+      expect(step, `lit edge on a page at ${ground}`).toBeGreaterThan(7);
+      expect(step, `lit edge on a page at ${ground}`).toBeLessThan(43);
+      // The shade inside the letters is in place before they lighten enough to show it.
+      if (ink[0] > 60) expect(wall, `inner shade with letters at ${ink}`).toBe(1);
+      if (i && reducedMotion !== "reduce") expect(Math.abs(wall - samples[i - 1].wall), `inner shade, frame ${i}`).toBeLessThan(0.25);
     }
-    if (reducedMotion === "reduce") return;
-    const numbers = samples.map(({ shadow }) => shadow.match(/-?[\d.]+/g)!.map(Number));
-    for (let i = 1; i < numbers.length; i++) numbers[i].forEach((v, k) =>
-      expect(Math.abs(v - numbers[i - 1][k]), `frame ${i}, shadow value ${k}`).toBeLessThan(65));
   });
 }
 
@@ -193,10 +197,10 @@ test("view switches inherit the in-flight palette without leaking palette tokens
   await expect(page.locator("#climb")).toBeVisible();
   const colors = await page.evaluate(() => {
     const rgb = (selector: string) => getComputedStyle(document.querySelector(selector)!).backgroundColor.match(/[\d.]+/g)!.slice(0, 3).map(Number);
-    return { header: rgb(".site-header"), card: rgb(".climb-card"), vector: ["--bg", "--brand-deboss"].map((token) => getComputedStyle(document.querySelector("svg.mtn")!).getPropertyValue(token).trim()) };
+    return { header: rgb(".site-header"), card: rgb(".climb-card"), vector: ["--bg", "--brand-deboss", "--brand-wall"].map((token) => getComputedStyle(document.querySelector("svg.mtn")!).getPropertyValue(token).trim()) };
   });
   expect(Math.hypot(...colors.card.map((v, i) => v - colors.header[i]))).toBeLessThan(45);
-  expect(colors.vector).toEqual(["", ""]);
+  expect(colors.vector).toEqual(["", "", ""]);
   await expect(page.locator('.climb-card[data-card="0"]')).toHaveCSS("background-color", "rgb(255, 251, 237)");
   await page.getByRole("button", { name: "Switch to dark theme" }).click();
   await page.waitForTimeout(350);
