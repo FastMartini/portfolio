@@ -264,6 +264,8 @@ for (const width of [320, 390, 1440]) {
     await panel.getByRole("link", { name: "Read case study" }).click();
     await expect(panel.getByRole("heading", { name: "Key decisions", exact: true })).toBeVisible();
     const before = await close.boundingBox();
+    // Case Study text scrolls below the buttons, never behind them.
+    expect((await body.boundingBox())!.y).toBeGreaterThanOrEqual(before!.y + before!.height);
     await body.evaluate((element) => { element.scrollTop = element.scrollHeight; });
     expect(await body.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
     expect(await close.boundingBox()).toEqual(before);
