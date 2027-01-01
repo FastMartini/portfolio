@@ -15,6 +15,7 @@ const T = tokens as unknown as {
   surface: Record<string, Pair>;
   line: Record<string, [number[], number[]]>;
   ink: Record<string, { pair: Pair; on: string }>;
+  deboss: Record<string, [number[][], number[][]]>; // edges as [y em, r, g, b, alpha]
 };
 
 // Text blends over ~160 ms (±0.08 of phase), centred on the phase where that ink's
@@ -53,6 +54,14 @@ export function computeUiTokens(b: Blend): Record<string, string> {
     const pc = inkCrossPhase(k, b.reduced);
     const towardLight = 1 - smooth(pc - w, pc + w, b.phase);
     out[k] = cssRgb(mixLab(T.ink[k].pair[0], T.ink[k].pair[1], towardLight));
+    // The heading's shadow belongs to its letters, so it follows their ink.
+    if (k === "ink") for (const d in T.deboss) {
+      const [dark, light] = T.deboss[d];
+      out[d] = [...dark.map((edge, i) => {
+        const [y, r, g, blue, a] = edge.map((v, j) => +lerp(v, light[i][j], towardLight).toFixed(4));
+        return `0 ${y}em 0 rgba(${r},${g},${blue},${a})`;
+      }), "0 0 0 transparent"].join(", ");
+    }
   }
   return out;
 }

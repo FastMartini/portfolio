@@ -7,6 +7,8 @@ const block = (selector, index) => {
     ...Object.entries(tokens.surface).map(([key, pair]) => `  --${key}: ${pair[index]};`),
     ...Object.entries(tokens.line).map(([key, pair]) => `  --${key}: rgba(${pair[index].join(",")});`),
     ...Object.entries(tokens.ink).map(([key, { pair }]) => `  --${key}: ${pair[index]};`),
+    ...Object.entries(tokens.deboss).map(([key, pair]) =>
+      `  --${key}: ${pair[index].map(([y, ...rgba]) => `0 ${y}em 0 rgba(${rgba.join(",")})`).join(", ")}, 0 0 0 transparent;`),
   ];
   return `${selector} {\n${values.join("\n")}\n}`;
 };

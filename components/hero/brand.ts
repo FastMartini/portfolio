@@ -20,7 +20,7 @@ type Halo = [blur: number, r: number, g: number, b: number, a: number];
 const GLOW: Halo[] = [[0.015, 235, 110, 30, 0.95], [0.12, 255, 140, 40, 0.7], [0.4, 255, 90, 20, 0.38]];
 const WARM: Halo[] = [[0.03, 255, 170, 80, 0.35], [0.12, 230, 90, 30, 0.22], [0.3, 200, 60, 20, 0.08]];
 const COLD: Halo[] = WARM.map(([blur, r, g, b]) => [blur, r, g, b, 0]);
-// Fallback only: hero.css defines --brand-deboss per surface (paper, light page, dark page).
+// Fallback only: hero.css defines --brand-deboss for the paper and theme.css for the pages.
 const DEBOSS = "0 -0.012em 0 rgba(40,15,5,0.42), 0 0.016em 0 rgba(255,250,235,0.7), 0 0 0 transparent";
 // The iron's stroke, in ms after contact: the cut deepens with the sink in the
 // scale track below, bottoms out slightly past final depth, then the paper

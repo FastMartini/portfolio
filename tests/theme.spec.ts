@@ -128,6 +128,62 @@ test("rapid reversals keep rendered surfaces and text continuous and honor the l
   await expect(page.getByRole("banner")).toHaveCSS("background-color", ground.light);
 });
 
+// The finished v1.1.0 heading shadows and letters.
+const finishedHeading = {
+  light: { ink: [31, 38, 33], shadow: "0 -0.012em 0 rgba(40, 15, 5, 0.42), 0 0.016em 0 rgba(255, 250, 235, 0.7), 0 0 0 transparent" },
+  dark: { ink: [236, 230, 210], shadow: "0 -0.012em 0 rgba(0, 0, 0, 0.6), 0 0.014em 0 rgba(236, 230, 210, 0.12), 0 0 0 transparent" },
+};
+
+for (const reducedMotion of ["no-preference", "reduce"] as const) for (const [from, to] of [["light", "dark"], ["dark", "light"], ["light", "light"]] as const) {
+  const change = from === to ? "a change that turns back" : `a change to ${to}`;
+  test(`the heading's shadow follows its letters through ${change} when motion is ${reducedMotion}`, async ({ page }) => {
+    await page.addInitScript((theme) => localStorage.setItem("portfolio-theme", theme), from);
+    await page.emulateMedia({ reducedMotion });
+    await page.clock.install();
+    await ready(page);
+    await page.clock.pauseAt(new Date(Date.now() + 60_000));
+    const duration = reducedMotion === "reduce" ? 400 : 1600;
+    await page.evaluate(({ shadows, reverse, duration }) => {
+      const heading = document.querySelector<HTMLElement>("#trailhead-title")!;
+      const button = document.querySelector<HTMLButtonElement>(".theme-toggle")!;
+      // The browser resolves the finished em lengths at this heading's size.
+      const settled = shadows.map((shadow) => {
+        heading.style.textShadow = shadow;
+        const value = getComputedStyle(heading).textShadow;
+        heading.style.textShadow = "";
+        return value;
+      });
+      const samples: { ink: number[]; shadow: string }[] = [], start = performance.now();
+      Reflect.set(window, "headingSamples", { settled, samples });
+      function frame() {
+        const { color, textShadow } = getComputedStyle(heading), ink = color.match(/[\d.]+/g)!.slice(0, 3).map(Number);
+        samples.push({ ink, shadow: textShadow });
+        // Turn back once the letters are between their two colors.
+        if (reverse && ink[0] > 60) { reverse = false; button.click(); }
+        if (performance.now() - start < duration) requestAnimationFrame(frame);
+      }
+      button.click();
+      requestAnimationFrame(frame);
+    }, { shadows: [finishedHeading.light.shadow, finishedHeading.dark.shadow], reverse: from === to, duration });
+    await page.clock.runFor(duration + 100);
+    const { settled: [light, dark], samples }: { settled: string[]; samples: { ink: number[]; shadow: string }[] } =
+      await page.evaluate(() => Reflect.get(window, "headingSamples"));
+    const settled = { light, dark };
+    const distance = (ink: number[], theme: Theme) => Math.max(...ink.map((v, i) => Math.abs(v - finishedHeading[theme].ink[i])));
+    expect(samples[0].shadow).toBe(settled[from]);
+    expect(samples.at(-1)).toEqual({ ink: finishedHeading[to].ink, shadow: settled[to] });
+    expect(samples.filter(({ shadow }) => shadow !== light && shadow !== dark).length, "frames between finished shadows").toBeGreaterThan(2);
+    for (const { ink, shadow } of samples) for (const theme of ["light", "dark"] as const) {
+      // Almost finished letters can round to their final color.
+      if (shadow === settled[theme]) expect(distance(ink, theme), `${theme} shadow with letters at ${ink}`).toBeLessThan(3);
+    }
+    if (reducedMotion === "reduce") return;
+    const numbers = samples.map(({ shadow }) => shadow.match(/-?[\d.]+/g)!.map(Number));
+    for (let i = 1; i < numbers.length; i++) numbers[i].forEach((v, k) =>
+      expect(Math.abs(v - numbers[i - 1][k]), `frame ${i}, shadow value ${k}`).toBeLessThan(65));
+  });
+}
+
 test("view switches inherit the in-flight palette without leaking palette tokens into vectors", async ({ page }) => {
   await ready(page);
   await select(page, "dark");
@@ -137,10 +193,10 @@ test("view switches inherit the in-flight palette without leaking palette tokens
   await expect(page.locator("#climb")).toBeVisible();
   const colors = await page.evaluate(() => {
     const rgb = (selector: string) => getComputedStyle(document.querySelector(selector)!).backgroundColor.match(/[\d.]+/g)!.slice(0, 3).map(Number);
-    return { header: rgb(".site-header"), card: rgb(".climb-card"), vector: getComputedStyle(document.querySelector("svg.mtn")!).getPropertyValue("--bg").trim() };
+    return { header: rgb(".site-header"), card: rgb(".climb-card"), vector: ["--bg", "--brand-deboss"].map((token) => getComputedStyle(document.querySelector("svg.mtn")!).getPropertyValue(token).trim()) };
   });
   expect(Math.hypot(...colors.card.map((v, i) => v - colors.header[i]))).toBeLessThan(45);
-  expect(colors.vector).toBe("");
+  expect(colors.vector).toEqual(["", ""]);
   await expect(page.locator('.climb-card[data-card="0"]')).toHaveCSS("background-color", "rgb(255, 251, 237)");
   await page.getByRole("button", { name: "Switch to dark theme" }).click();
   await page.waitForTimeout(350);
