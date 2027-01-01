@@ -119,6 +119,7 @@ for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("./#about");
     await expect(page.locator("#about h3")).toHaveText(["The Design Idea", "The Builder", "The Teacher"]);
+    await expect(page.locator(".about-pitch--teacher .about-body")).toContainText("In person, I’ve taught Python to 15+ elementary students and biology to 30+ middle school students.");
     const ring = page.getByRole("region", { name: "Hackathon projects" });
     await expect(ring).toHaveAttribute("data-ring-ready", "true");
     await ring.getByRole("button", { name: "Next project", exact: true }).click();
@@ -146,7 +147,7 @@ for (const width of [390, 1440]) {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("./#trailhead"); await enterClimb(page); await scrollToClimbStop(page, 1);
     const card = page.locator('[data-card="1"]');
-    await expect(card.locator(".base-camp-stats li")).toHaveText(["2hackathon wins, out of 4 entered", "300+students taught through CodePath", "30+students taught in public schools"]);
+    await expect(card.locator(".base-camp-stats li")).toHaveText(["2hackathon wins, out of 4 entered", "300+students taught through CodePath", "45+students taught in person"]);
     expect(await card.evaluate(el => el.scrollHeight <= el.clientHeight + 1)).toBe(true);
   });
 }

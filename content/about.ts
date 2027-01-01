@@ -3,12 +3,12 @@ export const aboutTitle = "Engineering with intent.";
 export const aboutPitches: readonly AboutPitch[] = [
   { id: "design", title: "The Design Idea", body: "I wanted my portfolio to feel like me, so I drew inspiration from all the time I spend rock climbing and the music I love: blues, rock, and folk. At the heart of it is what I love most and dedicate my life and career to: being a software engineer. Building this site gave me a chance to bring all three together." },
   { id: "builder", title: "The Builder", stat: "2 hackathon wins", body: "Out of 4 entered. I’ve built a plethora of sophisticated projects alongside other engineers, using Scrum methodologies and often working under strict deadlines. Those circumstances honed my skills as a software engineer along the journey." },
-  { id: "teacher", title: "The Teacher", stat: "300+ students", body: "Through CodePath, I help teach data structures in Python and prepare low-income college students for technical interviews. In person, I’ve taught Python to 30+ students in public schools." },
+  { id: "teacher", title: "The Teacher", stat: "300+ students", body: "Through CodePath, I help teach data structures in Python and prepare low-income college students for technical interviews. In person, I’ve taught Python to 15+ elementary students and biology to 30+ middle school students." },
 ];
 export const baseCampStats = [
   { value: "2", label: "hackathon wins, out of 4 entered" },
   { value: "300+", label: "students taught through CodePath" },
-  { value: "30+", label: "students taught in public schools" },
+  { value: "45+", label: "students taught in person" },
 ] as const;
 export type RingCard = {
   title: string; caption: string; dark?: boolean;
