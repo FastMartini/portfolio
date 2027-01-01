@@ -54,7 +54,8 @@ export function ListView() {
         <TrailheadArt />
         <div className="trailhead-copy">
           <h1 id="trailhead-title">
-            <span className="trailhead-title-line">{greeting},</span>{" "}
+            {/* One text node, so transitions copy "Howdy," as one word and Safari kerns its comma. */}
+            <span className="trailhead-title-line">{`${greeting},`}</span>{" "}
             <span className="trailhead-title-line">{name}</span>
           </h1>
           <p className="trailhead-lead">

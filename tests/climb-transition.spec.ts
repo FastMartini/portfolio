@@ -36,6 +36,42 @@ for (const theme of ["dark", "light"] as const) {
   });
 }
 
+for (const theme of ["dark", "light"] as const) {
+  for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+    test(`${theme} greeting keeps its comma beside Howdy through the map transition at ${viewport.width}px`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      await page.addInitScript((theme) => { localStorage.setItem("portfolio-theme", theme); sessionStorage.setItem("splash-seen", "1"); }, theme);
+      await page.goto("./");
+      await page.evaluate(() => document.fonts.ready);
+      // Distance from the H to the comma over the distance from the H to the y, so the camera's scale cancels out.
+      const commaPosition = (selector: string) => page.locator(selector).evaluate((element) => {
+        const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT), letters: DOMRect[] = [];
+        while (walker.nextNode()) {
+          const text = walker.currentNode.textContent!;
+          for (let i = 0; i < text.length && letters.length < 6; i++) {
+            if (!text[i].trim()) continue;
+            const range = document.createRange();
+            range.setStart(walker.currentNode, i); range.setEnd(walker.currentNode, i + 1);
+            letters.push(range.getBoundingClientRect());
+          }
+        }
+        return (letters[5].left - letters[0].left) / (letters[4].left - letters[0].left);
+      });
+      // WebKit rounds small text to whole pixels. That shifts this ratio by under 0.01, and lost kerning by about 0.025.
+      const expected = await commaPosition("#trailhead-title");
+      await holdNextTransition(page);
+      await page.getByRole("button", { name: "Climb view", exact: true }).click();
+      await seekIntro(page, 200, ".splash--climb");
+      expect(Math.abs(await commaPosition(".splash--climb .splash-greeting--paper") - expected)).toBeLessThan(0.015);
+      await seekIntro(page, 1100, ".splash--climb");
+      const printed = page.locator(".splash--climb .splash-pane-greeting");
+      await expect(printed).toBeVisible();
+      expect(await printed.innerText()).toBe("Howdy,\nI'm Diego.");
+      expect(Math.abs(await commaPosition(".splash--climb .splash-pane-greeting") - expected)).toBeLessThan(0.015);
+    });
+  }
+}
+
 for (const time of [100, 1400]) {
   test(`Escape at ${time}ms finishes the transition into interactive Climb`, async ({ page }) => {
     await page.goto("./#list-view");

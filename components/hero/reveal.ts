@@ -28,7 +28,7 @@ export function revealGreeting(paper: HTMLElement, page: HTMLElement, add: Add, 
   brandGreeting(page, start, add, false);
   const end = start + BRAND.settle;
   // Restore the entire shaped heading before the paper handoff, including
-  // kerning across React text-node boundaries (such as the y and comma).
+  // kerning between the split letters (such as the y and comma).
   for (const copy of [paper, page]) {
     const lines = [...copy.children];
     const complete = copy.ownerDocument.createElement("span");
