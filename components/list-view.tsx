@@ -88,8 +88,7 @@ export function ListView() {
           </div>
           <p>
             Six Waypoints, ordered by the strength of the signal rather than the
-            date. Each separates my contribution from the wider team and keeps
-            its claims within the available evidence.
+            date.
           </p>
         </div>
 

@@ -286,6 +286,8 @@ test("hidden-document visibility events settle the destination instead of replay
 });
 
 test("theme changes preserve an open Waypoint's reading position and closing focus", async ({ page }) => {
+  // Short enough that the Waypoint still has something to scroll.
+  await page.setViewportSize({ width: 1280, height: 480 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await ready(page);
   await select(page, "dark");
@@ -297,6 +299,7 @@ test("theme changes preserve an open Waypoint's reading position and closing foc
   await expect(panel).toBeVisible();
   await panel.locator(".climb-panel-body").evaluate((body) => { body.scrollTop = 80; });
   const position = await panel.locator(".climb-panel-body").evaluate((body) => body.scrollTop);
+  expect(position).toBe(80);
   await page.getByRole("button", { name: "Switch to light theme" }).focus();
   await page.keyboard.press("Enter");
   await select(page, "light");

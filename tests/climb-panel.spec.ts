@@ -10,7 +10,7 @@ async function expectAccessiblePanel(page: Page) {
   // that background separately; these repeated scans target the reading surface.
   const textColor = "rgb(31, 38, 33)"; // First visits use Light, independent of device appearance.
   // WebKit can update the panel background before its inherited text colors.
-  for (const text of await page.locator("#panel-title, .climb-panel .waypoint-story h3, .climb-panel .waypoint-summary, .climb-panel .waypoint-purpose, .climb-panel .waypoint-attribution dd").all())
+  for (const text of await page.locator("#panel-title, .climb-panel .waypoint-story h3, .climb-panel .waypoint-summary, .climb-panel .waypoint-attribution dd").all())
     await expect(text).toHaveCSS("color", textColor);
   const result = await new AxeBuilder({ page }).include("#waypoint-panel")
     .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
@@ -154,8 +154,10 @@ test("each marker and its Landmark open canonical Waypoint content and return fo
     await page.keyboard.press("Enter");
     await expect(panel).toBeVisible();
     await expect(panel.locator("#panel-title")).toHaveText(waypoint.name);
-    for (const copy of [waypoint.summary, waypoint.purpose, waypoint.role, waypoint.team, waypoint.owned, waypoint.evidence.detail])
+    await expect(panel.getByRole("heading", { level: 3 })).toHaveText(`${String(waypoint.order).padStart(2, "0")} ${waypoint.name}`);
+    for (const copy of [waypoint.summary, waypoint.role, waypoint.team, ...waypoint.technologies, ...waypoint.links.map((link) => link.label)])
       await expect(panel).toContainText(copy);
+    await expect(panel.locator(".waypoint-badge")).toHaveText("badge" in waypoint ? [waypoint.badge] : []);
     await page.keyboard.press("Escape");
     await expect(panel).toBeHidden();
     await expect(marker).toBeFocused();
@@ -227,6 +229,49 @@ for (const width of [390, 1440]) {
       await panel.getByRole("button", { name: "Close panel" }).click();
     });
   }
+}
+
+for (const width of [320, 390, 1440]) {
+  test(`names, badges and Close stay apart at ${width}px and Close stays put while reading`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 640 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await openClimb(page);
+    const panel = page.getByRole("dialog");
+    const body = panel.locator(".climb-panel-body");
+    const close = panel.getByRole("button", { name: "Close panel" });
+    for (const waypoint of waypoints) {
+      await stop(page, waypoint.order + 1);
+      await page.locator(`[data-marker="${waypoint.order + 1}"]`).click();
+      await expect(panel).toBeVisible();
+      const overlaps = await panel.evaluate((element) => {
+        // Text lines, not block boxes, show what a reader would see collide.
+        const range = document.createRange();
+        range.selectNodeContents(element.querySelector(".waypoint-heading h3")!);
+        const name = [...range.getClientRects()];
+        const badge = [...element.querySelectorAll(".waypoint-badge")].map((node) => node.getBoundingClientRect());
+        const button = element.querySelector('[aria-label="Close panel"]')!.getBoundingClientRect();
+        const hit = (a: DOMRect, b: DOMRect) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+        return [...name, ...badge].some((box) => hit(box, button)) || name.some((line) => badge.some((box) => hit(line, box)));
+      });
+      expect(overlaps, waypoint.name).toBe(false);
+      expect(await body.evaluate((element) => element.scrollWidth > element.clientWidth), waypoint.name).toBe(false);
+      await page.keyboard.press("Escape");
+      await expect(panel).toBeHidden();
+    }
+
+    await stop(page, 2);
+    await page.locator('[data-marker="2"]').click();
+    await panel.getByRole("link", { name: "Read case study" }).click();
+    await expect(panel.getByRole("heading", { name: "Key decisions", exact: true })).toBeVisible();
+    const before = await close.boundingBox();
+    await body.evaluate((element) => { element.scrollTop = element.scrollHeight; });
+    expect(await body.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+    expect(await close.boundingBox()).toEqual(before);
+    await panel.getByRole("button", { name: "Summary" }).click();
+    await expect(panel.locator(".waypoint-summary")).toBeVisible();
+    await close.click();
+    await expect(page.locator('[data-marker="2"]')).toBeFocused();
+  });
 }
 
 test("direct Case Study hashes reveal complete server content without JavaScript", async ({ browser, baseURL }) => {

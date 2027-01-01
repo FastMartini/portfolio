@@ -224,7 +224,7 @@ for (const viewport of [{ width: 390, height: 600 }, { width: 390, height: 900 }
     const header = (await page.getByRole("banner").boundingBox())!;
     expect(box.y).toBeGreaterThanOrEqual(header.y);
     expect(box.y + box.height).toBeLessThanOrEqual(header.y + header.height);
-    const heading = (await panel.locator(".climb-panel-head").boundingBox())!;
+    const heading = (await panel.locator(".climb-panel-tools").boundingBox())!;
     expect(box.x < heading.x + heading.width && box.x + box.width > heading.x &&
       box.y < heading.y + heading.height && box.y + box.height > heading.y).toBe(false);
 

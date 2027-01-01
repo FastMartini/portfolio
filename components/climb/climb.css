@@ -63,18 +63,19 @@
   to { transform: translateX(0); }
 }
 .climb-panel::backdrop { background: transparent; }
-.climb-panel-head { align-items: center; border-bottom: 1px solid var(--line); display: flex; flex: none; gap: 1rem; justify-content: space-between; padding: 0.85rem 1.5rem; }
-.climb-panel-head p { color: var(--r-accent); font-size: 0.82rem; font-weight: 700; margin: 0; }
-.climb-panel-tools { display: flex; flex: none; gap: 0.5rem; }
-.climb-panel-tools button { background: transparent; border: 1px solid var(--line); border-radius: 999px; color: var(--r-ink); cursor: pointer; font: inherit; font-size: 0.8rem; font-weight: 700; min-height: 44px; padding: 0.4rem 0.8rem; }
+/* Floats over the reading surface, so Close stays in the corner while it scrolls. */
+.climb-panel-tools { display: flex; gap: 0.5rem; position: absolute; right: 1.5rem; top: calc(var(--home-header-height) + 1.5rem); z-index: 1; }
+.climb-panel-tools button { background: var(--bg); border: 1px solid var(--line); border-radius: 999px; color: var(--r-ink); cursor: pointer; font: inherit; font-size: 0.8rem; font-weight: 700; min-height: 44px; padding: 0.4rem 0.8rem; }
 .climb-panel-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 1.5rem 1.5rem 3rem; }
+.climb-panel-body[data-case-study="true"] { padding-top: 5.25rem; }
 .climb-panel-body:focus { outline: none; }
 /* Names the dialog for assistive tech; the visible title is the content's own heading. */
 .climb-panel-title { block-size: 1px; clip-path: inset(50%); inline-size: 1px; margin: -1px; overflow: hidden; position: absolute; white-space: nowrap; }
 .climb-panel .waypoint-story h3 { font-size: clamp(2.2rem, 4vw, 3rem); line-height: 1; }
+.climb-panel .waypoint-heading { padding-right: 5.25rem; }
+.waypoint-number { color: var(--r-accent); }
 .climb-panel .waypoint-details { margin-top: 1.75rem; }
 .climb-panel .technology-list li { color: var(--r-ink); }
-.climb-panel .waypoint-evidence { background: #173f35; color: #fffbed; }
 .inline-case { display: none; }
 .inline-case:target, .inline-case:has(:target) { display: block; }
 .list-view:has(.inline-case:target, .inline-case :target) > .list-sections { display: none; }
@@ -84,6 +85,7 @@
 @media (min-width: 901px) { .climb-stage[data-panel-open="true"] .climb-scene { transform: translateX(-17rem); } }
 @media (max-width: 900px) {
   .climb-panel { border-left: 0; border-top: 1px solid var(--line); border-radius: 1rem 1rem 0 0; height: 82svh; max-height: calc(100svh - var(--home-header-height) - 4.25rem); padding: 0 0 env(safe-area-inset-bottom, 0px); top: auto; }
+  .climb-panel-tools { top: 1.5rem; }
 }
 @media (max-width: 560px) { .climb-marker-label { max-width: 10rem; } }
 @media (prefers-reduced-motion: reduce) { .climb-scene, .climb-mountain .lm { transition: none; } }

@@ -105,7 +105,6 @@
   .journey-ridge:not(.journey-ridge--summit) { height: 30rem; }
   .waypoint-details { min-width: 0; }
   .waypoint-attribution > div { gap: 0.65rem; grid-template-columns: 3rem minmax(0, 1fr); }
-  .waypoint-evidence { padding: 1rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   .mountain-journey .button:hover { transform: none; }
