@@ -68,7 +68,8 @@ test("auto-scroll runs faster to the right, pauses on drag and resumes 3 seconds
   await page.clock.install();
   const gallery = await baseCamp(page);
   await expect(gallery).toHaveAttribute("data-playback", "running");
-  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
+  // Far enough ahead that a stall here cannot put the target in the past.
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 60_000));
   const start = await position(page);
   await page.clock.runFor(1000);
   // About 18px per second, left to right.
