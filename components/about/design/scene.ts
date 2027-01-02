@@ -33,8 +33,6 @@ export const variants: Record<VariantName, Variant> = {
     hinge: 341, laptop: { width: 284, height: 187, depth: 34, flare: 18, lip: 5, frame: 7, round: 8, inset: 8, head: 14, codeTop: 25, codeGap: 20, dot: 2.2, disc: 9, bars: 20, barGap: 4, barHeight: 14, mountain: 0.49 },
   },
 };
-/** Where the laptop's lid ends up, so the scroll can finish with it just below the header. */
-export const lidTop = (v: Variant) => v.hinge - v.laptop.height;
 /** The bottom of the record while it is still flat. */
 export const recordBottom = (v: Variant) => v.top + v.radius * v.first + v.recordSpace;
 

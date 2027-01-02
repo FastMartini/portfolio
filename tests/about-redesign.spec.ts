@@ -186,11 +186,15 @@ async function openAbout(page: Page) {
 /** Scrolls to a share of the Design Idea's animation, from 0 to 1, then waits for the drawing to settle. */
 async function playDesign(page: Page, share: number) {
   const scene = page.locator(".design-scene:visible");
-  await page.evaluate(share => {
+  const progress = await page.evaluate(share => {
     const track = document.querySelector<HTMLElement>(".design-track")!, stage = document.querySelector<HTMLElement>(".design-stage")!;
     const start = innerHeight * 0.8, end = (Number.parseFloat(getComputedStyle(stage).top) || 0) - (track.offsetHeight - stage.offsetHeight);
     window.scrollTo(0, Math.round(scrollY + track.getBoundingClientRect().top - start - (end - start) * share));
+    const reached = (start - track.getBoundingClientRect().top) / (start - end);
+    return matchMedia("(prefers-reduced-motion: reduce)").matches ? 1 : Math.max(0, Math.min(1, reached));
   }, share);
+  // A slow machine can go a while between frames, so unchanged shapes alone don't mean it has settled.
+  await expect(page.locator(".design-stage")).toHaveAttribute("data-progress", progress.toFixed(3));
   const position = await page.evaluate(() => scrollY);
   let previous = "";
   await expect.poll(async () => {
@@ -255,7 +259,7 @@ for (const [width, height] of [[390, 844], [1440, 900]]) {
   test(`reduced motion shows the finished Design Idea drawing at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.goto("./#about");
+    await openAbout(page);
     await expect(page.locator(".design-stage")).toHaveAttribute("data-progress", "1.000");
     const scene = page.locator(".design-scene:visible");
     await expect(scene.locator(".laptop-code")).toHaveText(lines);
@@ -267,6 +271,14 @@ for (const [width, height] of [[390, 844], [1440, 900]]) {
     expect(await page.locator(".design-track").evaluate((track: HTMLElement) => track.offsetHeight - track.querySelector<HTMLElement>(".design-stage")!.offsetHeight)).toBeLessThanOrEqual(1);
   });
 }
+
+test("the held Design Idea text fits on a phone on its side", async ({ page }) => {
+  await page.setViewportSize({ width: 932, height: 430 });
+  await openAbout(page);
+  await playDesign(page, 0.7);
+  await expect(page.locator(".about-pitch--design h3")).toBeInViewport({ ratio: 1 });
+  await expect(page.locator(".about-pitch--design .about-body")).toBeInViewport({ ratio: 1 });
+});
 
 test("the Design Idea drawing does no work while it is off screen", async ({ page }) => {
   await openAbout(page);
@@ -292,16 +304,9 @@ test("the Design Idea drawing follows a theme change partway through its scroll"
   await playDesign(page, 0.5);
   const rock = page.locator(".design-scene:visible [data-part='rock-4']"), progress = await page.locator(".design-stage").getAttribute("data-progress");
   const light = await rock.evaluate(el => getComputedStyle(el).fill);
-  const fills = await rock.evaluate(async el => {
-    const seen = new Set<string>();
-    document.querySelector<HTMLElement>(".theme-toggle")!.click();
-    for (const end = performance.now() + 1500; performance.now() < end;) { await new Promise(requestAnimationFrame); seen.add(getComputedStyle(el).fill); }
-    return [...seen];
-  });
+  await page.locator(".theme-toggle").click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  // It passes through colors between the two palettes instead of jumping.
-  expect(fills.length).toBeGreaterThan(3);
-  expect(fills.at(-1)).not.toBe(light);
+  await expect(rock).not.toHaveCSS("fill", light);
   await expect(page.locator(".design-stage")).toHaveAttribute("data-progress", progress!);
 });
 

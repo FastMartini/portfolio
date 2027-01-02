@@ -18,9 +18,10 @@
 @media (min-width: 901px) {
   /* While held, the mountain, its flag and the laptop sit in the middle of the space below the header. */
   .about-pitch--design > * { --scene: min(57.5cqw, 746px, (100svh - 110px) * 1.2); --design-top: max(98px - 0.2 * var(--scene), 50svh + 42px - 0.618 * var(--scene)); }
-  /* The text starts 66px below the top of the laptop's lid, which is 0.4477 of the drawing's width from its top. */
+  /* The text starts 66px below the top of the laptop's lid, which is 0.4477 of the drawing's width from its top.
+     On a short screen it moves up so all of it fits. */
   .about-pitch--design .about-pitch-copy { max-width: min(33rem, 41%); min-height: 31rem; }
-  .about-pitch--design .about-pitch-copy { --design-top: calc(max(98px - 0.2 * var(--scene), 50svh + 42px - 0.618 * var(--scene)) + 66px + 0.4477 * var(--scene)); }
+  .about-pitch--design .about-pitch-copy { --design-top: min(max(98px - 0.2 * var(--scene), 50svh + 42px - 0.618 * var(--scene)) + 66px + 0.4477 * var(--scene), 100svh - 250px); }
   .about-pitch--design { min-height: calc(31rem + var(--design-hold)); }
   .design-scene--narrow { display: none; }
   .design-track { height: calc(var(--scene) * 832 / 746 + var(--design-hold)); margin-top: calc(-0.4477 * var(--scene)); position: absolute; right: calc(-1 * var(--page-padding)); top: -66px; width: 57.5%; }
