@@ -10,7 +10,8 @@
   @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
     .about-pitch--design { --design-hold: 1200px; }
     .design-stage { position: sticky; top: var(--design-top); }
-    @media (min-width: 901px) { .about-pitch--design .about-pitch-copy { position: sticky; top: var(--design-top); } }
+    /* Below 350px, the text can't all fit under the header, so it scrolls past as usual. */
+    @media (min-width: 901px) and (min-height: 350px) { .about-pitch--design .about-pitch-copy { position: sticky; top: var(--design-top); } }
   }
 }
 /* The trail is measured where things sit before they stick. */
@@ -21,7 +22,7 @@
   /* The text starts 66px below the top of the laptop's lid, which is 0.4477 of the drawing's width from its top.
      On a short screen it moves up so all of it fits. */
   .about-pitch--design .about-pitch-copy { max-width: min(33rem, 41%); min-height: 31rem; }
-  .about-pitch--design .about-pitch-copy { --design-top: min(max(98px - 0.2 * var(--scene), 50svh + 42px - 0.618 * var(--scene)) + 66px + 0.4477 * var(--scene), max(98px, 100svh - 250px)); }
+  .about-pitch--design .about-pitch-copy { --design-top: min(max(98px - 0.2 * var(--scene), 50svh + 42px - 0.618 * var(--scene)) + 66px + 0.4477 * var(--scene), 100svh - 250px); }
   .about-pitch--design { min-height: calc(31rem + var(--design-hold)); }
   .design-scene--narrow { display: none; }
   .design-track { height: calc(var(--scene) * 832 / 746 + var(--design-hold)); margin-top: calc(-0.4477 * var(--scene)); position: absolute; right: calc(-1 * var(--page-padding)); top: -66px; width: 57.5%; }
