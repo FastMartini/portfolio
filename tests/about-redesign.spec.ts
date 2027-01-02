@@ -229,6 +229,9 @@ for (const [width, height] of [[390, 844], [1440, 900]]) {
     for (const share of [0.3, 0.35, 0.4, 0.45]) { await playDesign(page, share); dots.push(`${await part("needle").getAttribute("cx")} ${await part("needle").getAttribute("cy")}`); }
     expect(new Set(dots).size).toBe(4);
     await expect(part("flag")).toBeHidden();
+    // The trail's own dot stays in view beside the drawing.
+    await expect(page.locator(".journey-trail-tip")).toHaveAttribute("opacity", "1");
+    await expect(page.locator(".journey-trail-tip")).toBeInViewport();
 
     // The flag goes in beside the dot before the laptop appears.
     await playDesign(page, 0.74);

@@ -97,7 +97,7 @@ function measureTrail(main: HTMLElement, line: SVGPathElement) {
   let peak = -Infinity;
   const reachY = samples.map(p => peak = Math.max(peak, p.y));
   const endScroll = Math.max(1, Math.min(last.y + mainTop - reading, document.documentElement.scrollHeight - innerHeight - 4));
-  return { length, samples, pins, mainTop, endScroll, reachY, quiet: [track.top, track.bottom], pitches, marker };
+  return { length, samples, pins, mainTop, endScroll, reachY, pitches, marker };
 }
 export type TrailGeometry = NonNullable<ReturnType<typeof buildTrailGeometry>>;
 export function lengthAtHeight(geo: TrailGeometry, y: number) {

@@ -48,9 +48,7 @@ export function mountJourneyTrail(main: HTMLElement, svg: SVGSVGElement) {
     main.classList.toggle("journey-trail-motion", !reduce.matches && ready);
     line.style.strokeDashoffset = String(geo.length - shown);
     const p = line.getPointAtLength(shown);
-    // Beside the Design Idea drawing, a second dot would compete with the drawing's own.
-    const quiet = p.y > geo.quiet[0] && p.y < geo.quiet[1];
-    head.setAttribute("opacity", !quiet && !reduce.matches && ready && shown > 2 && shown < geo.length - 2 ? "1" : "0");
+    head.setAttribute("opacity", !reduce.matches && ready && shown > 2 && shown < geo.length - 2 ? "1" : "0");
     head.setAttribute("cx", String(p.x)); head.setAttribute("cy", String(p.y));
     pins.forEach((pin, i) => pin.classList.toggle("is-lit", reduce.matches || shown >= geo!.pins[i + 1].length - 1));
     const revealRange = geo.length * 0.035;
