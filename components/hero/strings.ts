@@ -30,8 +30,6 @@ export const STRUM = {
   repluck: 90,          // ms before the same string can be plucked again
   volume: 0.5,
 };
-// The About braid's single discovery note (G4).
-const BRAID_NOTE = 392;
 // A3 C4 D4 E4 G4 E4 C4 A3, then back to the first note.
 export const RIFF = [220, 261.63, 293.66, 329.63, 392, 329.63, 261.63, 220] as const;
 const NOTE = { attack: 0.004, hold: 0.2, release: 0.07, cut: 0.012 }; // s: ~300 ms ring, then the room
@@ -574,7 +572,6 @@ export function mountHeroInteraction(doc: Document = document): HeroInteraction 
       () => win.removeEventListener("pointercancel", cancelTap),
       () => win.removeEventListener("scroll", cancelTap, true),
       () => win.removeEventListener("blur", cancelTap),
-      () => doc.removeEventListener("portfolio:braid-pluck", onBraid),
       () => doc.removeEventListener("visibilitychange", onVisibility),
       () => reduce.removeEventListener("change", onMotion),
       () => observer?.disconnect(), unsubscribeSound, release, () => sound.close(),
@@ -583,7 +580,6 @@ export function mountHeroInteraction(doc: Document = document): HeroInteraction 
   }
   function onMotion() { if (reduce.matches) dispose(); }
   function onVisibility() { sound.setVisible(!doc.hidden); }
-  function onBraid() { if (!busy() && !reduce.matches && active && heroSound.get()) { sound.wake(); sound.play(BRAID_NOTE, 0.75, 0, 0); } }
   try {
     observer = new MutationObserver(() => draw(performance.now()));
     observer.observe(doc.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
@@ -594,7 +590,6 @@ export function mountHeroInteraction(doc: Document = document): HeroInteraction 
     win.addEventListener("pointercancel", cancelTap, { passive: true });
     win.addEventListener("scroll", cancelTap, { passive: true, capture: true });
     win.addEventListener("blur", cancelTap);
-    doc.addEventListener("portfolio:braid-pluck", onBraid);
     doc.addEventListener("visibilitychange", onVisibility);
     reduce.addEventListener("change", onMotion);
     for (const layer of doc.querySelectorAll<HTMLElement>(".trailhead-contours")) {

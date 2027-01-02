@@ -1,0 +1,89 @@
+/* The drawing stays in view for --design-hold of ordinary scrolling while it plays. Nothing holds it without
+   JavaScript or with reduced motion. Sticky positioning needs .about to clip, not hide. */
+.about-pitch--design { --design-hold: 0px; container-type: inline-size; grid-column: 1 / -1; max-width: none; }
+.about-pitch--design .about-pitch-copy { position: relative; z-index: 1; }
+.design-track { pointer-events: none; }
+/* The laptop may reach past its box. .about clips it at the page edge. */
+.design-scene { display: block; height: auto; margin-inline: auto; overflow: visible; width: var(--scene); }
+@supports (overflow: clip) {
+  .mountain-journey section.about { overflow: clip; }
+  @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+    .about-pitch--design { --design-hold: 1200px; }
+    .design-stage { position: sticky; top: var(--design-top); }
+    /* Below 350px, the text can't all fit under the header, so it scrolls past as usual. */
+    @media (min-width: 901px) and (min-height: 350px) { .about-pitch--design .about-pitch-copy { position: sticky; top: var(--design-top); } }
+  }
+}
+/* The trail is measured where things sit before they stick. */
+.is-measuring :is(.design-stage, .about-pitch-copy) { position: static; }
+@media (min-width: 901px) {
+  /* While held, the mountain, its flag and the laptop sit in the middle of the space below the header. */
+  .about-pitch--design > * { --scene: min(57.5cqw, 746px, (100svh - 110px) * 1.2); --design-top: max(98px - 0.2 * var(--scene), 50svh + 42px - 0.618 * var(--scene)); }
+  /* The text starts 66px below the top of the laptop's lid, which is 0.4477 of the drawing's width from its top.
+     On a short screen it moves up so all of it fits. */
+  .about-pitch--design .about-pitch-copy { max-width: min(33rem, 41%); min-height: 31rem; }
+  .about-pitch--design .about-pitch-copy { --design-top: min(max(98px - 0.2 * var(--scene), 50svh + 42px - 0.618 * var(--scene)) + 66px + 0.4477 * var(--scene), 100svh - 250px); }
+  .about-pitch--design { min-height: calc(31rem + var(--design-hold)); }
+  .design-scene--narrow { display: none; }
+  .design-track { height: calc(var(--scene) * 832 / 746 + var(--design-hold)); margin-top: calc(-0.4477 * var(--scene)); position: absolute; right: calc(-1 * var(--page-padding)); top: -66px; width: 57.5%; }
+}
+@media (max-width: 900px) {
+  /* On a phone held sideways, the laptop still has to fit below the header. */
+  .about-pitch--design > * { --scene: min(100cqw + var(--page-padding), 32rem, 78svh); --design-top: max(126px - 0.27 * var(--scene), 50svh + 56px - 0.7255 * var(--scene)); }
+  .about-pitch--design .about-pitch-copy { max-width: 33rem; }
+  .design-track { height: calc(var(--scene) * 432 / 326 + var(--design-hold)); margin: 1.5rem calc(-1 * var(--page-padding)) 0 0; }
+  .design-scene--wide { display: none; }
+}
+/* A pitch fades in as the trail arrives. Here only the paragraph does, and it starts readable. */
+.journey-trail-motion .about-pitch--design:not(.is-shown) { opacity: 1; transform: none; }
+.journey-trail-motion .about-pitch--design:not(.is-shown) .about-body { opacity: calc(0.8 + 0.2 * var(--pitch-progress, 0)); }
+
+/* Stone is mixed from the palette's own surfaces. The theme controller animates
+   those on this UI root, so the drawing follows a theme change. */
+.design-stage {
+  --stone-lit: color-mix(in srgb, var(--raised) 58%, #8a8f7c);
+  --stone-mid: color-mix(in srgb, var(--raised) 34%, #6d7767);
+  --stone-dark: color-mix(in srgb, var(--raised) 14%, #47584d);
+  --snow: color-mix(in srgb, var(--raised) 40%, #fffbed);
+}
+.design-scene text { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-weight: 600; white-space: pre; }
+.stone-lit, .stone-mid, .stone-dark { stroke-linejoin: round; stroke-width: 0.8; }
+.stone-lit { fill: var(--stone-lit); stroke: var(--stone-lit); }
+.stone-mid { fill: var(--stone-mid); stroke: var(--stone-mid); }
+.stone-dark { fill: var(--stone-dark); stroke: var(--stone-dark); }
+.vinyl, .rock { stroke: color-mix(in srgb, var(--cream) 55%, var(--deep)); stroke-width: 0.9; }
+.vinyl { fill: var(--deepest); stroke-opacity: 0.25; }
+.rock { fill: var(--stone-lit); }
+.rock--snow { fill: var(--snow); }
+.groove { fill: none; stroke: rgba(255, 251, 237, 0.17); stroke-width: 0.8; }
+.route { fill: none; stroke: var(--trail); stroke-linecap: round; stroke-linejoin: round; stroke-width: 2.6; }
+.needle { fill: var(--trail); stroke: var(--cream); stroke-width: 2; }
+.flag-pole { fill: none; stroke: var(--cream); stroke-linecap: round; stroke-width: 2.2; }
+.flag-cloth { fill: var(--copper); stroke: var(--cream); stroke-linejoin: round; stroke-width: 1; }
+.design-shadow { fill: #0a1410; opacity: 0.28; }
+.design-scene .rock-code { fill: var(--r-ink); font-size: 13px; transform: translateY(-8px); }
+
+.record-sheen { fill: rgba(255, 251, 237, 0.07); }
+.record-label { fill: var(--copper); }
+.record-hole { fill: var(--deep); }
+.design-scene .record-label text { fill: var(--cream); font-family: var(--font-manrope), sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 0.1em; }
+.tonearm-rod { fill: none; stroke: #d8d4c4; stroke-linejoin: round; stroke-width: 4.5; }
+.tonearm-head { fill: #d8d4c4; }
+.tonearm-base { fill: #8a8f7c; stroke: #d8d4c4; stroke-width: 2; }
+
+.laptop-shell { fill: var(--stone-mid); stroke: var(--stone-mid); stroke-linejoin: round; }
+.laptop-screen { fill: var(--deepest); }
+.laptop-keys { fill: var(--stone-dark); }
+.laptop-pad { fill: var(--stone-mid); }
+.laptop-dot { fill: var(--copper); opacity: 0.8; }
+.design-scene .laptop-tab { fill: rgba(255, 251, 237, 0.72); font-size: 13px; font-weight: 400; }
+.design-scene .laptop-code { fill: #ffd9b8; font-size: 17px; }
+.laptop-vinyl { fill: #2a3330; stroke: rgba(255, 251, 237, 0.35); stroke-width: 0.8; }
+.laptop-label { fill: var(--copper); }
+.laptop-bars { fill: none; stroke: var(--copper); stroke-linecap: round; }
+
+.design-scene--narrow .rock-code { font-size: 11px; transform: translateY(-3px); }
+.design-scene--narrow .laptop-tab { font-size: 11px; }
+.design-scene--narrow .laptop-code { font-size: 14px; }
+.design-scene--narrow .record-label text { font-size: 7px; letter-spacing: 0.06em; }
+.design-scene--narrow .route { stroke-width: 1.8; }

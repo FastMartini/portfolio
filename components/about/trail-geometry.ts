@@ -34,7 +34,13 @@ function join(a: Node, b: Node, minX: number): string {
   return ` C${pointText(points[1])} ${pointText(points[2])} ${pointText(points[3])}`;
 }
 
+/** Sticky elements report where they are now, so measure with them back in place. */
 export function buildTrailGeometry(main: HTMLElement, line: SVGPathElement) {
+  const about = main.querySelector<HTMLElement>(".about")!;
+  about.classList.add("is-measuring");
+  try { return measureTrail(main, line); } finally { about.classList.remove("is-measuring"); }
+}
+function measureTrail(main: HTMLElement, line: SVGPathElement) {
   const hero = main.querySelector<HTMLElement>(".trailhead")!, about = main.querySelector<HTMLElement>(".about")!;
   const work = main.querySelector<HTMLElement>(".work")!, marker = work.querySelector<HTMLElement>(".waypoint-marker")!;
   if (!hero.offsetWidth || !about.offsetWidth) return null;
@@ -54,12 +60,13 @@ export function buildTrailGeometry(main: HTMLElement, line: SVGPathElement) {
   const B = pitches.map(rel), labels = pitches.map(p => rel(p.querySelector<HTMLElement>("h3")!));
   const padding = parseFloat(getComputedStyle(about).paddingLeft), narrow = innerWidth <= 900;
   const down = { x: 0, y: 1 }, last = { x: M.cx, y: M.top };
-  let nodes: Node[], braidAt: Point;
+  const copy = rel(pitches[0].querySelector<HTMLElement>(".about-pitch-copy")!), track = rel(about.querySelector<HTMLElement>(".design-track")!);
+  let nodes: Node[];
   if (narrow) {
     const gutter = A.left + padding + 10, amplitude = 11;
-    braidAt = { x: gutter + amplitude, y: B[0].cy };
     nodes = [{ point: end, direction }, { point: { x: gutter - amplitude, y: title.top + title.height * 0.35 }, direction: down },
-      ...B.map((b, i) => ({ point: { x: gutter + (i % 2 ? -amplitude : amplitude), y: b.cy }, direction: down })),
+      { point: { x: gutter + amplitude, y: copy.cy }, direction: down }, { point: { x: gutter + amplitude + 8, y: track.cy }, direction: down },
+      ...B.slice(1).map((b, i) => ({ point: { x: gutter + (i % 2 ? amplitude : -amplitude), y: b.cy }, direction: down })),
       { point: { x: gutter - amplitude + 4, y: (A.bottom + kicker.top) / 2 }, direction: down },
       { point: { x: gutter + amplitude, y: kicker.bottom + 40 }, direction: down }, { point: last, direction: down }];
   } else {
@@ -67,9 +74,11 @@ export function buildTrailGeometry(main: HTMLElement, line: SVGPathElement) {
     const builderText = rel(builder.querySelector<HTMLElement>(".about-pitch-copy")!), builderRing = rel(builder.querySelector<HTMLElement>(".photo-ring")!);
     const teacherText = rel(teacher.querySelector<HTMLElement>(".about-pitch-copy")!), teacherRing = rel(teacher.querySelector<HTMLElement>(".photo-ring")!);
     const bx = (builderRing.right + builderText.left) / 2, tx = (teacherText.right + teacherRing.left) / 2;
-    braidAt = { x: A.left + A.width * 0.76, y: B[0].cy };
+    // Pass between the text and the drawing, and clear the open laptop.
+    const scene = about.querySelector(".design-scene--wide")!.getBoundingClientRect(), side = track.cx - scene.width * 0.47;
     nodes = [{ point: end, direction }, { point: { x: A.left + padding * 0.5 + 26, y: title.bottom + 46 }, direction: normalize({ x: 0.62, y: 1 }) },
-      { point: braidAt, direction: down }, { point: { x: bx, y: labels[1].cy }, direction: down },
+      { point: { x: side, y: track.top + scene.height * 0.536 }, direction: normalize({ x: 0.3, y: 1 }) },
+      { point: { x: side, y: track.bottom - scene.height * 0.082 }, direction: normalize({ x: 0.1, y: 1 }) }, { point: { x: bx, y: labels[1].cy }, direction: down },
       { point: { x: bx, y: Math.max(builderText.bottom + 16, builderRing.bottom + 24) }, direction: down },
       // Enter the gap before the Teacher ring's side cards become visible.
       { point: { x: tx + 30, y: Math.min(labels[2].cy - 24, teacherRing.top - 32) }, direction: normalize({ x: -0.9, y: 1 }) },
@@ -88,7 +97,7 @@ export function buildTrailGeometry(main: HTMLElement, line: SVGPathElement) {
   let peak = -Infinity;
   const reachY = samples.map(p => peak = Math.max(peak, p.y));
   const endScroll = Math.max(1, Math.min(last.y + mainTop - reading, document.documentElement.scrollHeight - innerHeight - 4));
-  return { length, samples, pins, mainTop, endScroll, reachY, braidAt, narrow, about: A, padding, pitches, marker };
+  return { length, samples, pins, mainTop, endScroll, reachY, pitches, marker };
 }
 export type TrailGeometry = NonNullable<ReturnType<typeof buildTrailGeometry>>;
 export function lengthAtHeight(geo: TrailGeometry, y: number) {
