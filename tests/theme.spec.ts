@@ -129,8 +129,8 @@ test("rapid reversals keep rendered surfaces and text continuous and honor the l
 });
 
 // The heading looks pressed into the page in both finished themes. Light matches v1.1.0.
-// The build writes these colors as hex, which holds only 256 alpha steps. Firefox shows any other
-// alpha as a different number, so choose one that survives: 0.184, not 0.183.
+// The build writes the dark highlight as #fffaeb2f, which Firefox reports with an alpha of 0.184,
+// so the alpha here is 0.184 too.
 const pressedHeading = {
   light: { ink: [31, 38, 33], wall: 0, shadow: "0 -0.012em 0 rgba(40, 15, 5, 0.42), 0 0.016em 0 rgba(255, 250, 235, 0.7), 0 0 0 transparent" },
   dark: { ink: [236, 230, 210], wall: 1, shadow: "0 -0.012em 0 rgba(40, 15, 5, 0.42), 0 0.0081em 0 rgba(255, 250, 235, 0.184), 0 0 0 transparent" },
