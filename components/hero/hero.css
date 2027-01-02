@@ -13,6 +13,14 @@
    The page values are theme tokens, so they change with the letters. The paper is always light. */
 .splash-greeting--paper { --brand-deboss: 0 -0.012em 0 rgba(40, 15, 5, 0.42), 0 0.016em 0 rgba(255, 250, 235, 0.7), 0 0 0 transparent; text-shadow: var(--brand-deboss); }
 #trailhead-title { text-shadow: var(--brand-deboss); }
+/* Text shadows cannot draw inside a letter. This copy of each line draws only the shade along the top of
+   its strokes, which keeps light letters looking pressed into the dark page. Browsers that cannot hide it
+   from screen readers skip it. */
+.trailhead-title-line { position: relative; }
+.trailhead-title-line::after {
+  content: attr(data-text) / ""; filter: url(#heading-wall); inset: 0; opacity: var(--brand-wall, 0);
+  pointer-events: none; position: absolute; text-shadow: none;
+}
 .hero-strings { height: 100%; inset: 0; pointer-events: none; position: absolute; width: 100%; }
 /* Keep the paper's line strength stable when the interactive canvas mounts. */
 .trailhead-contours { opacity: 0.22; }

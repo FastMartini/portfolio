@@ -71,7 +71,7 @@ function copyType(target: HTMLElement, heading: HTMLElement) {
   target.replaceChildren(...[...heading.childNodes].map(node => node.cloneNode(true)));
   if (target.classList.contains("splash-greeting--page")) {
     target.style.textShadow = cs.textShadow;
-    target.style.setProperty("--brand-deboss", cs.getPropertyValue("--brand-deboss"));
+    for (const token of ["--brand-deboss", "--brand-wall"]) target.style.setProperty(token, cs.getPropertyValue(token));
     return { rect: r, style: cs };
   }
   const readText = (element: HTMLElement) => {
