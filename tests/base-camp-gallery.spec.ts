@@ -64,6 +64,7 @@ test("Accomplishments loops every List View teaching photo to the right, with no
 });
 
 test("auto-scroll runs faster to the right, pauses on drag and resumes 3 seconds after release", async ({ page }) => {
+  test.slow(); // Each frame redraws the mountain, and GitHub's machines differ almost twofold in speed.
   // Only this test moves the page's time forward, so a slow runner can't use up the wait.
   await page.clock.install();
   const gallery = await baseCamp(page);
