@@ -14,6 +14,7 @@ import { homeMetadata } from "../content/site";
 
 import "./ascent.css";
 import "../components/about/about.css";
+import "../components/about/design/design.css";
 
 export const metadata = homeMetadata;
 

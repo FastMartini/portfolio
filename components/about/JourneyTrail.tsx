@@ -12,8 +12,7 @@ export function JourneyTrail() {
   }, [listMode]);
   return <svg ref={ref} className="journey-trail" aria-hidden="true">
     <path className="journey-trail-line" />
-    <g className="journey-braid" />
-    <g className="journey-pins">{[0, 1, 2].map(i => <circle className="trail-pin" key={i} r="7" />)}</g>
+    <g className="journey-pins">{/* The Design Idea has its own dot, in the drawing. */}{[1, 2].map(i => <circle className="trail-pin" key={i} r="7" />)}</g>
     <circle className="journey-trail-tip" r="6" opacity="0" />
   </svg>;
 }
