@@ -57,32 +57,35 @@ test("Accomplishments loops every List View teaching photo to the right, with no
 });
 
 test("auto-scroll runs faster to the right, pauses on drag and resumes 3 seconds after release", async ({ page }) => {
+  // Only this test moves the page's time forward, so a slow runner can't use up the wait.
+  await page.clock.install();
   const gallery = await baseCamp(page);
   await expect(gallery).toHaveAttribute("data-playback", "running");
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
   const start = await position(page);
-  await page.waitForTimeout(1000);
-  // About 18px per second, left to right. Frames are capped at 50ms so slow
-  // renderers move more slowly instead of jumping; allow for that on CI.
-  await expect.poll(() => loopDistance(page, start), { timeout: 3000 }).toBeGreaterThan(12);
+  await page.clock.runFor(1000);
+  // About 18px per second, left to right.
+  expect(Math.abs(await loopDistance(page, start) - 18)).toBeLessThan(1);
   const box = (await page.locator(".teaching-gallery-viewport").boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + 40);
   await page.mouse.down();
   const pressed = await position(page);
-  await page.waitForTimeout(300);
+  await page.clock.runFor(300);
   expect(await position(page)).toBe(pressed);
   await page.mouse.move(box.x + box.width / 2 - 60, box.y + 40, { steps: 8 });
   await page.mouse.up();
   const released = await position(page);
-  await page.waitForTimeout(2000);
+  await page.clock.runFor(2900);
   expect(await position(page)).toBe(released);
   // A second drag restarts the 3-second wait.
   await drag(page, 30);
   const again = await position(page);
-  await page.waitForTimeout(2000);
+  await page.clock.runFor(2900);
   expect(await position(page)).toBe(again);
   await expect(gallery).toHaveAttribute("data-playback", "paused");
-  await expect.poll(() => loopDistance(page, again), { timeout: 3000 }).toBeGreaterThan(2);
+  await page.clock.runFor(600);
   await expect(gallery).toHaveAttribute("data-playback", "running");
+  expect(await loopDistance(page, again)).toBeGreaterThan(2);
 });
 
 test("dragging browses both ways without opening a photo, then automatic movement resumes", async ({ page }) => {
