@@ -14,6 +14,7 @@ import { homeMetadata } from "../content/site";
 
 import "./ascent.css";
 import "../components/about/about.css";
+import "../components/about/design/design.css";
 
 export const metadata = homeMetadata;
 
@@ -35,7 +36,7 @@ export default function Home() {
         action={<ViewToggle />}
       />}
       summaries={Object.fromEntries(waypoints.map((waypoint) => [waypoint.slug,
-        <WaypointContent key={waypoint.slug} waypoint={waypoint} titleId={`panel-${waypoint.slug}-title`} />]))}
+        <WaypointContent key={waypoint.slug} waypoint={waypoint} titleId={`panel-${waypoint.slug}-title`} numbered />]))}
       cases={caseStudySlots("panel-case-")}>
       <ListNavigation sections={journeySections}>
         <main id="main-content">

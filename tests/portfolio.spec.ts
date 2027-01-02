@@ -2,6 +2,7 @@ import { enterClimb } from "./helpers/climb";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { extractText, getDocumentProxy } from "unpdf";
+import { waypoints } from "../content/waypoints";
 
 test("visitor understands Diego's professional identity at the Trailhead", async ({
   page,
@@ -187,46 +188,46 @@ test("Mountain Journey presents Waypoints strongest first with the approved tier
   await expect(waypoints.locator(".waypoint-meta")).toHaveCount(0);
 });
 
-test("Waypoint claims preserve attribution and factual boundaries", async ({ page }) => {
-  await page.goto("./#list-view");
+test("List View shows each Waypoint's short content without JavaScript", async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false });
+  const page = await context.newPage();
+  await page.goto("./#work");
+  await expect(page.locator(".work-heading > p")).toHaveText("Six Waypoints, ordered by the strength of the signal rather than the date.");
 
-  const momentumX = page.locator('[data-waypoint-slug="momentumx"]');
-  await expect(momentumX).toContainText("Winner — MLH Best Use of Solana");
-  await expect(momentumX).toContainText(/scanner and React interface/i);
-
-  const veritas = page.locator('[data-waypoint-slug="veritas"]');
-  await expect(veritas.locator(".waypoint-outcomes")).toContainText(
-    "Integrated extension and backend analysis flow",
-  );
-  await expect(veritas).toContainText("political leaning");
-  await expect(veritas.locator(".waypoint-evidence")).toContainText(
-    "not a fake-news detector or truth-verification system",
-  );
-
-  const privacyStudy = page.locator(
-    '[data-waypoint-slug="membership-inference-attack"]',
-  );
-  await expect(privacyStudy).toContainText("TF-IDF and logistic regression");
-  await expect(privacyStudy).not.toContainText(/\bLLM\b/i);
-
-  const medVoyage = page.locator('[data-waypoint-slug="medvoyage"]');
-  await expect(medVoyage).toContainText("Third Place Overall at ShellHacks 2023");
-  await expect(medVoyage).toContainText("not a clinically validated medical system");
+  for (const waypoint of waypoints) {
+    const article = page.locator(`[data-waypoint-slug="${waypoint.slug}"]`);
+    await expect(article.getByRole("heading", { name: waypoint.name, exact: true })).toBeVisible();
+    await expect(article.locator("p")).toHaveText([waypoint.summary]);
+    await expect(article.getByRole("img")).toHaveCount("stamp" in waypoint ? 1 : 0);
+    await expect(article.locator("dd")).toHaveText([waypoint.role, waypoint.team]);
+    await expect(article.locator(".technology-list li")).toHaveText([...waypoint.technologies]);
+    await expect(article.locator(".waypoint-links a")).toHaveText([
+      ..."caseStudyHref" in waypoint ? ["Read case study"] : [],
+      ...waypoint.links.map((link) => link.label),
+    ]);
+  }
+  await context.close();
 });
 
-test("High-Momentum Scanner evidence is useful without exposing private implementation", async ({
-  page,
-}) => {
+test("Waypoint awards and factual boundaries are stated exactly", async ({ page }) => {
   await page.goto("./#list-view");
 
-  const scanner = page.locator('[data-waypoint-slug="high-momentum-scanner"]');
+  await expect(page.locator(".waypoint-list .waypoint-stamp")).toHaveCount(2);
+  for (const [slug, name, print] of [
+    ["momentumx", "Winner, Best Use of Solana, ShellHacks 2026", ["Winner", "Best Use of Solana", "ShellHacks 2026"]],
+    ["medvoyage", "3rd place, ShellHacks 2023", ["3rd place", "ShellHacks", "2023"]],
+  ] as const) {
+    const stamp = page.locator(`#${slug}`).getByRole("img", { name, exact: true });
+    await expect(stamp).toBeVisible();
+    await expect(stamp.locator("text")).toHaveText([...print]);
+  }
+  await expect(page.locator("#medvoyage .waypoint-summary")).toContainText("isn’t a clinically validated medical tool");
+  await expect(page.locator("#veritas")).toContainText("political leaning");
+  await expect(page.locator("#membership-inference-attack")).not.toContainText(/\bLLM\b/i);
+
+  const scanner = page.locator("#high-momentum-scanner");
   await expect(scanner).toContainText("Solo project");
-  await expect(scanner).toContainText("SUNE");
-  await expect(scanner).toContainText("SUNation Energy");
-  await expect(scanner).toContainText("private Suniva");
-  await expect(scanner).toContainText("scanner-observed");
-  await expect(scanner).toContainText("likely catalyst, not proven causation");
-  await expect(scanner).toContainText("Private implementation");
+  await expect(scanner.locator(".waypoint-story a")).toHaveCount(0);
   await expect(scanner).not.toContainText(/Alpaca|Finnhub|RVOL formula|source code/i);
 });
 

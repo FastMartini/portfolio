@@ -26,6 +26,8 @@
   --btn-ink: #ece6d2;
   --r-primary-ink: #173f35;
   --focus-edge: #ece6d2;
+  --brand-wall: 1;
+  --brand-deboss: 0 -0.012em 0 rgba(40,15,5,0.42), 0 0.0081em 0 rgba(255,250,235,0.184), 0 0 0 transparent;
 }
 
 :root[data-theme="light"] [data-theme-root] {
@@ -54,6 +56,8 @@
   --btn-ink: #1f2621;
   --r-primary-ink: #fffbed;
   --focus-edge: #1f2621;
+  --brand-wall: 0;
+  --brand-deboss: 0 -0.012em 0 rgba(40,15,5,0.42), 0 0.016em 0 rgba(255,250,235,0.7), 0 0 0 transparent;
 }
 
 /* Backing colors are literals, keeping palette variables out of the SVG. */

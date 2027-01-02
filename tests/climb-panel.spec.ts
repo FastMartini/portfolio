@@ -10,7 +10,7 @@ async function expectAccessiblePanel(page: Page) {
   // that background separately; these repeated scans target the reading surface.
   const textColor = "rgb(31, 38, 33)"; // First visits use Light, independent of device appearance.
   // WebKit can update the panel background before its inherited text colors.
-  for (const text of await page.locator("#panel-title, .climb-panel .waypoint-story h3, .climb-panel .waypoint-summary, .climb-panel .waypoint-purpose, .climb-panel .waypoint-attribution dd").all())
+  for (const text of await page.locator("#panel-title, .climb-panel .waypoint-story h3, .climb-panel .waypoint-summary, .climb-panel .waypoint-attribution dd").all())
     await expect(text).toHaveCSS("color", textColor);
   const result = await new AxeBuilder({ page }).include("#waypoint-panel")
     .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
@@ -154,8 +154,11 @@ test("each marker and its Landmark open canonical Waypoint content and return fo
     await page.keyboard.press("Enter");
     await expect(panel).toBeVisible();
     await expect(panel.locator("#panel-title")).toHaveText(waypoint.name);
-    for (const copy of [waypoint.summary, waypoint.purpose, waypoint.role, waypoint.team, waypoint.owned, waypoint.evidence.detail])
+    await expect(panel.getByRole("heading", { level: 3 })).toHaveText(`${String(waypoint.order).padStart(2, "0")} ${waypoint.name}`);
+    for (const copy of [waypoint.summary, waypoint.role, waypoint.team, ...waypoint.technologies, ...waypoint.links.map((link) => link.label)])
       await expect(panel).toContainText(copy);
+    await expect(panel.locator(".waypoint-stamp")).toHaveCount("stamp" in waypoint ? 1 : 0);
+    if ("stamp" in waypoint) await expect(panel.getByRole("img", { name: waypoint.stamp.label, exact: true })).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(panel).toBeHidden();
     await expect(marker).toBeFocused();
@@ -228,6 +231,81 @@ for (const width of [390, 1440]) {
     });
   }
 }
+
+for (const width of [320, 390, 1440]) {
+  test(`names, stamps and Close stay apart at ${width}px and Close stays put while reading`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 640 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await openClimb(page);
+    const panel = page.getByRole("dialog");
+    const body = panel.locator(".climb-panel-body");
+    const close = panel.getByRole("button", { name: "Close panel" });
+    for (const waypoint of waypoints) {
+      await stop(page, waypoint.order + 1);
+      await page.locator(`[data-marker="${waypoint.order + 1}"]`).click();
+      await expect(panel).toBeVisible();
+      const overlaps = await panel.evaluate((element) => {
+        // Text lines, not block boxes, show what a reader would see collide.
+        const lines = (selector: string) => {
+          const range = document.createRange();
+          range.selectNodeContents(element.querySelector(selector)!);
+          return [...range.getClientRects()];
+        };
+        const name = lines(".waypoint-heading h3");
+        const button = element.querySelector('[aria-label="Close panel"]')!.getBoundingClientRect();
+        const hit = (a: DOMRect, b: DOMRect) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+        const stamp = element.querySelector<HTMLElement>(".waypoint-stamp");
+        // The stamp is a tilted circle, so its square bounds reach past its ink.
+        const inked = (box: DOMRect) => {
+          if (!stamp) return false;
+          const bounds = stamp.getBoundingClientRect(), x = bounds.x + bounds.width / 2, y = bounds.y + bounds.height / 2;
+          return Math.hypot(x - Math.max(box.left, Math.min(x, box.right)), y - Math.max(box.top, Math.min(y, box.bottom))) < stamp.offsetWidth / 2;
+        };
+        return name.some((line) => hit(line, button)) || [...name, ...lines(".waypoint-summary"), button].some(inked);
+      });
+      expect(overlaps, waypoint.name).toBe(false);
+      expect(await body.evaluate((element) => element.scrollWidth > element.clientWidth), waypoint.name).toBe(false);
+      await page.keyboard.press("Escape");
+      await expect(panel).toBeHidden();
+    }
+
+    await stop(page, 2);
+    await page.locator('[data-marker="2"]').click();
+    await panel.getByRole("link", { name: "Read case study" }).click();
+    await expect(panel.getByRole("heading", { name: "Key decisions", exact: true })).toBeVisible();
+    const before = await close.boundingBox();
+    // Case Study text scrolls below the buttons, never behind them.
+    expect((await body.boundingBox())!.y).toBeGreaterThanOrEqual(before!.y + before!.height);
+    await body.evaluate((element) => { element.scrollTop = element.scrollHeight; });
+    expect(await body.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+    expect(await close.boundingBox()).toEqual(before);
+    await panel.getByRole("button", { name: "Summary" }).click();
+    await expect(panel.locator(".waypoint-summary")).toBeVisible();
+    await close.click();
+    await expect(page.locator('[data-marker="2"]')).toBeFocused();
+  });
+}
+
+test("an award stamp presses onto the panel, or is simply there with reduced motion", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await openClimb(page);
+  await stop(page, 2);
+  const marker = page.locator('[data-marker="2"]');
+  const stamp = page.getByRole("dialog").locator(".waypoint-stamp");
+  const presses = () => stamp.evaluate((element) => element.getAnimations().map((animation) => (animation as CSSAnimation).animationName));
+  await marker.click();
+  await expect(stamp).toBeVisible();
+  expect(await presses()).toEqual([]);
+  await page.keyboard.press("Escape");
+  await expect(stamp).toBeHidden();
+
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await marker.click();
+  expect(await presses()).toEqual(["stamp-press"]);
+  await stamp.evaluate((element) => Promise.all(element.getAnimations().map((animation) => animation.finished)));
+  await expect(stamp).toHaveCSS("opacity", "1");
+  await expect(stamp).toHaveCSS("scale", "none");
+});
 
 test("direct Case Study hashes reveal complete server content without JavaScript", async ({ browser, baseURL }) => {
   const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 390, height: 844 } });

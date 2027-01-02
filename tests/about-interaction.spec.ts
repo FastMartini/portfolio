@@ -33,7 +33,7 @@ async function aboutContour(page: Page) {
   });
 }
 for (const width of [390, 1440]) {
-  test(`About contours and braid share click-only sound and mute at ${width}px`, async ({ browser, browserName, baseURL }) => {
+  test(`About contours share click-only sound and mute at ${width}px`, async ({ browser, browserName, baseURL }) => {
     if (browserName === "webkit") test.slow();
     const context = await browser.newContext({ baseURL, hasTouch: true, viewport: { width, height: 900 } });
     const page = await context.newPage(); await audioProbe(page);
@@ -48,24 +48,6 @@ for (const width of [390, 1440]) {
     const played = await notes();
     await page.getByRole("button", { name: "Guitar sound", exact: true }).click();
     await page.touchscreen.tap(point.x, point.y); expect(await notes()).toBe(played);
-    await page.getByRole("button", { name: "Guitar sound", exact: true }).click();
-    await page.locator(".about-pitch--design").scrollIntoViewIfNeeded();
-    // Let the shared trail reveal the complete braid before hit-testing it.
-    await page.locator(".braid-string-hit").evaluate((path: SVGPathElement) => {
-      const point = path.getPointAtLength(path.getTotalLength() * 0.65).matrixTransform(path.getScreenCTM()!);
-      window.scrollTo(0, scrollY + point.y - innerHeight * 0.35);
-    });
-    const braid = page.locator(".braid-string-hit");
-    await expect(braid).toHaveCSS("pointer-events", "stroke");
-    const target = await braid.evaluate((path: SVGPathElement) => {
-      const matrix = path.getScreenCTM()!;
-      for (let i = 10; i < 90; i++) { const p = path.getPointAtLength(path.getTotalLength() * i / 100).matrixTransform(matrix); if (p.x > 10 && p.x < innerWidth - 10 && p.y > 130 && p.y < innerHeight - 20 && document.elementFromPoint(p.x, p.y) === path) return { x: p.x, y: p.y }; }
-      return null;
-    });
-    expect(target).not.toBeNull();
-    await page.mouse.move(target!.x, target!.y); expect(await notes()).toBe(played);
-    await page.mouse.down(); await page.mouse.move(target!.x + 40, target!.y); await page.mouse.move(target!.x, target!.y); await page.mouse.up(); expect(await notes()).toBe(played);
-    await page.mouse.click(target!.x, target!.y); await expect.poll(notes).toBeGreaterThan(played);
     await context.close();
   });
 

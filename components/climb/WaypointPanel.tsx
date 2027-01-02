@@ -42,12 +42,9 @@ export function WaypointPanel({ selection, summaries, cases, onClose, onCase, on
       if ((event.target as Element).closest("[data-read-case]")) { event.preventDefault(); onCase(true); }
     }}>
     {selection && <>
-      <div className="climb-panel-head">
-        <p>Waypoint {String(waypoint.order).padStart(2, "0")}, {journeyStops[selection.stop].elevation}</p>
-        <div className="climb-panel-tools">
-          {selection.caseStudy && <button type="button" onClick={() => onCase(false)}>← Summary</button>}
-          <button type="button" onClick={onClose} aria-label="Close panel">Close</button>
-        </div>
+      <div className="climb-panel-tools" data-case-study={selection.caseStudy}>
+        {selection.caseStudy && <button type="button" onClick={() => onCase(false)}>← Summary</button>}
+        <button type="button" onClick={onClose} aria-label="Close panel">Close</button>
       </div>
       <div className="climb-panel-body" ref={body} tabIndex={-1}>
         <h2 className="climb-panel-title" id="panel-title">{waypoint.name}{selection.caseStudy ? " · Case Study" : ""}</h2>

@@ -73,6 +73,8 @@ for (const width of [1440, 390]) {
       if (entry === "opening") await page.goto("./");
       else {
         await openClimb(page);
+        // On a slow machine the opening can finish before Climb View opens. Count only the return.
+        await page.evaluate(() => Reflect.set(window, "trailDraws", 0));
         await holdNextTransition(page, selector);
         await page.getByRole("button", { name: "List view", exact: true }).click();
         await seekIntro(page, 1100, selector);

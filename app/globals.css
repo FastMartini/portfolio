@@ -119,8 +119,22 @@ h1 { font-size: clamp(3.8rem, 8.2vw, 8.7rem); line-height: 0.88; margin: 0; max-
 .waypoint-case-study { background: var(--raised); border: 1px solid var(--line); padding-left: clamp(1.25rem, 3vw, 3rem); padding-right: clamp(1.25rem, 3vw, 3rem); }
 .waypoint-index { color: var(--ink-accent); font-size: 0.62rem; font-weight: 800; letter-spacing: 0.1em; margin: 0; padding-top: 0.35rem; }
 .waypoint-story h3 { font-family: var(--font-newsreader), serif; font-size: clamp(2.5rem, 5vw, 5rem); font-weight: 450; letter-spacing: -0.05em; line-height: 0.94; margin: 0; }
+/* The summary wraps around the stamp. */
+.waypoint-stamp { color: var(--r-accent); float: right; margin: 0.75rem 0 0.5rem 0.75rem; rotate: -9deg; shape-outside: circle(50%); width: 8.5rem; }
+.waypoint-stamp[data-ink="pine"] { color: var(--ink-label); rotate: 7deg; }
+.waypoint-stamp svg { display: block; overflow: visible; }
+.waypoint-stamp text { font-family: var(--font-manrope), sans-serif; font-weight: 800; text-transform: uppercase; }
+/* A wide List View has room beside the name, which stays level with its marker. */
+@media (min-width: 901px) {
+  .waypoint-list .waypoint-heading { align-items: flex-start; display: flex; flex-wrap: wrap; gap: 0.75rem 1rem; }
+  .waypoint-list .waypoint-stamp { flex: none; margin: -2rem 0 0; }
+}
+@media (max-width: 600px) { .waypoint-stamp { width: 7.5rem; } }
+/* Leaves room for the longest words in the summaries beside it. */
+@media (max-width: 360px) { .waypoint-stamp { margin-left: 0.25rem; width: 6rem; } }
+.waypoint-stamp-ring { font-size: 9px; letter-spacing: 0.06em; }
+.waypoint-stamp-place { font-size: 15.5px; letter-spacing: 0.04em; }
 .waypoint-summary { font-family: var(--font-newsreader), serif; font-size: clamp(1.25rem, 2vw, 1.8rem); line-height: 1.35; margin: 1.5rem 0 0; }
-.waypoint-purpose { line-height: 1.75; margin: 1.5rem 0 0; max-width: 44rem; }
 .technology-list { display: flex; flex-wrap: wrap; gap: 0.5rem; list-style: none; margin: 1.75rem 0 0; padding: 0; }
 .technology-list li { border: 1px solid var(--line-strong); border-radius: 999px; color: var(--ink-label); font-size: 0.62rem; font-weight: 700; letter-spacing: 0.06em; padding: 0.45rem 0.7rem; }
 .waypoint-links { display: flex; flex-wrap: wrap; gap: 0.75rem 1.5rem; margin-top: 2rem; }
@@ -131,17 +145,6 @@ h1 { font-size: clamp(3.8rem, 8.2vw, 8.7rem); line-height: 0.88; margin: 0; max-
 .waypoint-attribution > div { border-bottom: 1px solid var(--line); display: grid; gap: 1rem; grid-template-columns: 4rem 1fr; padding: 0.9rem 0; }
 .waypoint-attribution dt { color: var(--ink-accent); font-size: 0.58rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; }
 .waypoint-attribution dd { font-size: 0.76rem; line-height: 1.55; margin: 0; }
-.waypoint-owned { font-family: var(--font-newsreader), serif; font-size: 1.2rem; font-style: italic; line-height: 1.45; margin: 0; }
-.waypoint-outcomes { border-left: 3px solid var(--copper); padding-left: 1rem; }
-.waypoint-outcomes p { color: var(--ink-accent); font-size: 0.62rem; font-weight: 800; letter-spacing: 0.1em; margin: 0; text-transform: uppercase; }
-.waypoint-outcomes ul { display: grid; gap: 0.35rem; list-style: none; margin: 0.45rem 0 0; padding: 0; }
-.waypoint-outcomes li { font-size: 0.75rem; line-height: 1.6; }
-.waypoint-evidence { background: var(--pine); color: var(--cream); padding: 1.4rem; }
-.waypoint-evidence p { color: var(--copper-text-dark); font-size: 0.58rem; font-weight: 800; letter-spacing: 0.12em; margin: 0 0 0.75rem; text-transform: uppercase; }
-.waypoint-evidence strong { display: block; font-family: var(--font-newsreader), serif; font-size: 1.12rem; font-weight: 450; line-height: 1.5; }
-.waypoint-privacy { border-left: 3px solid var(--copper); padding-left: 1rem; }
-.waypoint-privacy span { color: var(--ink-accent); font-size: 0.62rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; }
-.waypoint-privacy p { font-size: 0.75rem; line-height: 1.6; margin: 0.35rem 0 0; }
 .waypoint-compact { margin-left: clamp(0rem, 4vw, 4rem); }
 .waypoint-compact .waypoint-story h3 { font-size: clamp(2.35rem, 4vw, 4rem); }
 

@@ -54,9 +54,19 @@ export function ListView() {
         <TrailheadArt />
         <div className="trailhead-copy">
           <h1 id="trailhead-title">
-            <span className="trailhead-title-line">{greeting},</span>{" "}
-            <span className="trailhead-title-line">{name}</span>
+            {/* One text node, so transitions copy "Howdy," as one word and Safari kerns its comma. */}
+            <span className="trailhead-title-line" data-text={`${greeting},`}>{`${greeting},`}</span>{" "}
+            <span className="trailhead-title-line" data-text={name}>{name}</span>
           </h1>
+          {/* The shade inside the dark theme's letters. Offsets are fractions of one line's height. */}
+          <svg aria-hidden="true" width="0" height="0" style={{ position: "absolute" }}>
+            <filter id="heading-wall" x="-0.05" y="-0.3" width="1.1" height="1.6" primitiveUnits="objectBoundingBox" colorInterpolationFilters="sRGB">
+              <feOffset in="SourceAlpha" dy="0.0184" result="lower" />
+              <feComposite in="SourceAlpha" in2="lower" operator="out" result="wall" />
+              <feFlood floodColor="rgb(20,14,4)" floodOpacity="0.5" />
+              <feComposite in2="wall" operator="in" />
+            </filter>
+          </svg>
           <p className="trailhead-lead">
             {trailheadIntro.lead}
             <span className="trailhead-surprise">Click the contour lines for a little surprise.</span>
@@ -87,8 +97,7 @@ export function ListView() {
           </div>
           <p>
             Six Waypoints, ordered by the strength of the signal rather than the
-            date. Each separates my contribution from the wider team and keeps
-            its claims within the available evidence.
+            date.
           </p>
         </div>
 

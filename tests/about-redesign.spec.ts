@@ -43,8 +43,9 @@ for (const width of [390, 1440]) {
       const range = await pitch.evaluate(el => {
         const index = [...document.querySelectorAll(".about-pitch")].indexOf(el);
         const line = document.querySelector<SVGPathElement>(".journey-trail-line")!;
-        const pin = document.querySelectorAll(".trail-pin")[index];
-        const y = Number(pin.getAttribute("cy")), length = line.getTotalLength();
+        // The Design Idea has no pin, so use the middle of its heading. Nothing is stuck yet at the top of the page.
+        const pin = document.querySelectorAll(".trail-pin")[index - 1], heading = el.querySelector("h3")!.getBoundingClientRect();
+        const y = pin ? Number(pin.getAttribute("cy")) : heading.top + heading.height / 2 - line.ownerSVGElement!.getBoundingClientRect().top, length = line.getTotalLength();
         let lo = 0, hi = length;
         for (let i = 0; i < 24; i++) { const mid = (lo + hi) / 2; if (line.getPointAtLength(mid).y < y) lo = mid; else hi = mid; }
         const midpoint = (lo + hi) / 2 - length * 0.0175;
@@ -60,10 +61,12 @@ for (const width of [390, 1440]) {
         if (shown < range.midpoint) low = position; else high = position;
       }
       const middleY = await page.evaluate(() => scrollY);
-      const opacity = () => pitch.evaluate(el => Number(getComputedStyle(el).opacity));
+      // The Design Idea keeps its heading solid and its paragraph readable while it fades.
+      const design = await pitch.evaluate(el => el.classList.contains("about-pitch--design")), faded = design ? pitch.locator(".about-body") : pitch;
+      const opacity = () => faded.evaluate(el => Number(getComputedStyle(el).opacity));
       const middle = await opacity();
-      expect(middle).toBeGreaterThan(0.35);
-      expect(middle).toBeLessThan(0.85);
+      expect(middle).toBeGreaterThan(design ? 0.84 : 0.35);
+      expect(middle).toBeLessThan(design ? 0.96 : 0.85);
 
       await page.waitForTimeout(650);
       expect(await opacity()).toBeCloseTo(middle, 2);
@@ -75,7 +78,7 @@ for (const width of [390, 1440]) {
         else if (delta < 0) expect(value).toBeLessThan(middle);
         else expect(value).toBeCloseTo(middle, 2);
         // A small scroll can cross an endpoint where the trail is nearly horizontal.
-        expect(value).toBeGreaterThanOrEqual(0.22);
+        expect(value).toBeGreaterThanOrEqual(design ? 0.8 : 0.22);
         expect(value).toBeLessThanOrEqual(1);
       }
     }
@@ -119,6 +122,7 @@ for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("./#about");
     await expect(page.locator("#about h3")).toHaveText(["The Design Idea", "The Builder", "The Teacher"]);
+    await expect(page.locator(".about-pitch--teacher .about-body")).toContainText("In person, I’ve taught Python to 15+ elementary students and biology to 30+ middle school students.");
     const ring = page.getByRole("region", { name: "Hackathon projects" });
     await expect(ring).toHaveAttribute("data-ring-ready", "true");
     await ring.getByRole("button", { name: "Next project", exact: true }).click();
@@ -146,7 +150,7 @@ for (const width of [390, 1440]) {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("./#trailhead"); await enterClimb(page); await scrollToClimbStop(page, 1);
     const card = page.locator('[data-card="1"]');
-    await expect(card.locator(".base-camp-stats li")).toHaveText(["2hackathon wins, out of 4 entered", "300+students taught through CodePath", "30+students taught in public schools"]);
+    await expect(card.locator(".base-camp-stats li")).toHaveText(["2hackathon wins, out of 4 entered", "300+students taught through CodePath", "45+students taught in person"]);
     expect(await card.evaluate(el => el.scrollHeight <= el.clientHeight + 1)).toBe(true);
   });
 }
@@ -156,6 +160,11 @@ test("About remains readable with correct heading order, image metadata and ever
   const page = await context.newPage(); await page.goto("./#about");
   await expect(page.locator("#about h2, #about h3")).toHaveText(["Engineering with intent.", "The Design Idea", "The Builder", "The Teacher"]);
   await expect(page.locator("#about img")).toHaveCount(12);
+  // The Design Idea drawing arrives finished in the HTML.
+  await expect(page.locator(".design-scene:visible .laptop-code")).toHaveText(["record.rings", ".map(lift)", ".climb();"]);
+  for (const drawn of [".laptop-shell", '[data-part="needle"]', '[data-part="flag"]']) await expect(page.locator(`.design-scene:visible ${drawn}`)).toBeVisible();
+  // Extra scrolling is only for the animation.
+  await expect(page.locator(".design-stage")).toHaveCSS("position", "static");
   await expect(page.getByRole("link", { name: "Watch the Veritas demo video", exact: true })).toHaveAttribute("href", "https://youtu.be/_CG-xtdMhHI");
   await expect(page.getByRole("link", { name: "View Grassroots on Devpost ↗", exact: true })).toBeVisible();
   for (const image of await page.locator("#about img").all()) {
@@ -164,6 +173,151 @@ test("About remains readable with correct heading order, image metadata and ever
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await context.close();
+});
+
+/** Opens List View without a fragment, because WebKit can jump to one after the test has already scrolled. */
+async function openAbout(page: Page) {
+  await page.addInitScript(() => sessionStorage.setItem("splash-seen", "1"));
+  await page.goto("./");
+  await expect(page.locator(".design-stage")).toHaveAttribute("data-progress", /./);
+  await page.evaluate(() => document.fonts.ready);
+}
+
+/** Scrolls to a share of the Design Idea's animation, from 0 to 1, then waits for the drawing to settle. */
+async function playDesign(page: Page, share: number) {
+  const scene = page.locator(".design-scene:visible");
+  const progress = await page.evaluate(share => {
+    const track = document.querySelector<HTMLElement>(".design-track")!, stage = document.querySelector<HTMLElement>(".design-stage")!;
+    const start = innerHeight * 0.8, end = (Number.parseFloat(getComputedStyle(stage).top) || 0) - (track.offsetHeight - stage.offsetHeight);
+    window.scrollTo(0, Math.round(scrollY + track.getBoundingClientRect().top - start - (end - start) * share));
+    const reached = (start - track.getBoundingClientRect().top) / (start - end);
+    return matchMedia("(prefers-reduced-motion: reduce)").matches ? 1 : Math.max(0, Math.min(1, reached));
+  }, share);
+  // A slow machine can go a while between frames, so unchanged shapes alone don't mean it has settled.
+  await expect(page.locator(".design-stage")).toHaveAttribute("data-progress", progress.toFixed(3));
+  const position = await page.evaluate(() => scrollY);
+  let previous = "";
+  await expect.poll(async () => {
+    // Hidden shapes keep their last attributes, so compare only what shows.
+    const markup = await scene.evaluate(el => [...el.querySelectorAll("[data-part]")].filter(part => !part.closest('[display="none"], [fill="none"]')).map(part => (part.cloneNode(part.tagName === "text") as Element).outerHTML).join("")), same = markup === previous;
+    previous = markup;
+    return same;
+  }, { intervals: [120] }).toBe(true);
+  // The drawing never moves the page itself.
+  expect(await page.evaluate(() => scrollY)).toBe(position);
+  return previous;
+}
+
+for (const [width, height] of [[390, 844], [1440, 900]]) {
+  const lines = width <= 900 ? ["record.rings", ".map(lift)", ".climb();"] : ["const peak = record.rings", ".map((ring, i) => ring", ".lift(i * step));", "trail.follow(groove);"];
+
+  test(`the Design Idea drawing follows the scroll in both directions at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await openAbout(page);
+    const scene = page.locator(".design-scene:visible"), part = (name: string) => scene.locator(`[data-part="${name}"]`);
+    const clear = () => scene.evaluate(el => {
+      const box = el.querySelector("[data-part='world']")!.getBoundingClientRect(), copy = document.querySelector(".about-pitch--design .about-body")!.getBoundingClientRect();
+      return box.left >= copy.right || box.top >= copy.bottom;
+    });
+
+    // The whole record is on screen before anything changes shape.
+    const record = await playDesign(page, 0.15);
+    await expect(part("label")).toBeVisible();
+    await expect(part("needle")).toBeVisible();
+    for (const later of ["rock-6", "flag", "laptop"]) await expect(part(later)).toBeHidden();
+    expect(await clear()).toBe(true);
+    expect(await part("vinyl-0").evaluate(el => el.getBoundingClientRect().bottom <= innerHeight)).toBe(true);
+
+    // The dot keeps circling while the mountain rises.
+    const dots: string[] = [];
+    for (const share of [0.3, 0.35, 0.4, 0.45]) { await playDesign(page, share); dots.push(`${await part("needle").getAttribute("cx")} ${await part("needle").getAttribute("cy")}`); }
+    expect(new Set(dots).size).toBe(4);
+    await expect(part("flag")).toBeHidden();
+    // The trail's own dot stays in view beside the drawing.
+    await expect(page.locator(".journey-trail-tip")).toHaveAttribute("opacity", "1");
+    await expect(page.locator(".journey-trail-tip")).toBeInViewport();
+
+    // The flag goes in beside the dot before the laptop appears.
+    await playDesign(page, 0.74);
+    await expect(part("laptop")).toBeHidden();
+    await expect(part("needle")).toBeVisible();
+    await expect(part("flag")).toBeVisible();
+    // The held drawing keeps the flag below the header and the text in view.
+    const header = (await page.locator(".site-header").boundingBox())!;
+    expect((await part("flag").boundingBox())!.y).toBeGreaterThan(header.y + header.height);
+    if (width > 900) await expect(page.locator(".about-pitch--design .about-body")).toBeInViewport({ ratio: 1 });
+
+    const open = await playDesign(page, 1);
+    await expect(part("label")).toBeHidden();
+    await expect(scene.locator(".laptop-code")).toHaveText(lines);
+    await expect(part("flag")).toBeVisible();
+
+    expect(await playDesign(page, 0.15)).toBe(record);
+    expect(await playDesign(page, 1)).toBe(open);
+  });
+
+  test(`reduced motion shows the finished Design Idea drawing at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await openAbout(page);
+    await expect(page.locator(".design-stage")).toHaveAttribute("data-progress", "1.000");
+    const scene = page.locator(".design-scene:visible");
+    await expect(scene.locator(".laptop-code")).toHaveText(lines);
+    await expect(scene.locator('[data-part="flag"]')).toBeVisible();
+    const before = await playDesign(page, 0.2);
+    expect(await playDesign(page, 0.9)).toBe(before);
+    // The page is no longer than it needs to be, and nothing sticks.
+    await expect(page.locator(".design-stage")).toHaveCSS("position", "static");
+    expect(await page.locator(".design-track").evaluate((track: HTMLElement) => track.offsetHeight - track.querySelector<HTMLElement>(".design-stage")!.offsetHeight)).toBeLessThanOrEqual(1);
+  });
+}
+
+test("the held Design Idea text fits on a phone on its side", async ({ page }) => {
+  await page.setViewportSize({ width: 932, height: 430 });
+  await openAbout(page);
+  await playDesign(page, 0.7);
+  await expect(page.locator(".about-pitch--design h3")).toBeInViewport({ ratio: 1 });
+  await expect(page.locator(".about-pitch--design .about-body")).toBeInViewport({ ratio: 1 });
+});
+
+test("the Design Idea drawing does no work while it is off screen", async ({ page }) => {
+  await openAbout(page);
+  await playDesign(page, 0.5);
+  await page.evaluate(() => window.scrollTo(0, document.querySelector("#work")!.getBoundingClientRect().top + scrollY + 400));
+  await expect(page.locator(".design-stage")).not.toBeInViewport();
+  await page.waitForTimeout(300);
+  const changes = await page.evaluate(async () => {
+    let count = 0;
+    const observer = new MutationObserver(records => { count += records.length; });
+    observer.observe(document.querySelector(".design-stage")!, { attributes: true, characterData: true, childList: true, subtree: true });
+    for (let i = 0; i < 12; i++) { window.scrollBy(0, 40); await new Promise(requestAnimationFrame); }
+    await new Promise(resolve => setTimeout(resolve, 200));
+    observer.disconnect();
+    return count;
+  });
+  expect(changes).toBe(0);
+});
+
+test("the Design Idea drawing follows a theme change partway through its scroll", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openAbout(page);
+  await playDesign(page, 0.5);
+  const rock = page.locator(".design-scene:visible [data-part='rock-4']"), progress = await page.locator(".design-stage").getAttribute("data-progress");
+  const light = await rock.evaluate(el => getComputedStyle(el).fill);
+  await page.locator(".theme-toggle").click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(rock).not.toHaveCSS("fill", light);
+  await expect(page.locator(".design-stage")).toHaveAttribute("data-progress", progress!);
+});
+
+test("code on the Design Idea laptop is large enough to read on phones", async ({ page }) => {
+  for (const [width, minimum] of [[320, 10.5], [360, 12], [390, 13]]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("./#about");
+    const size = await page.locator(".design-scene:visible .laptop-code").first().evaluate((text: SVGTextElement) => Number.parseFloat(getComputedStyle(text).fontSize) * text.getScreenCTM()!.a);
+    expect(size, `${width}px`).toBeGreaterThanOrEqual(minimum);
+  }
 });
 
 for (const [width, height] of [[320, 900], [390, 900], [768, 900], [900, 900], [1100, 900], [1440, 900], [1920, 900], [3840, 900], [844, 390]]) {
@@ -177,7 +331,7 @@ for (const [width, height] of [[320, 900], [390, 900], [768, 900], [900, 900], [
       await expect(page.locator(".journey-trail-line")).toHaveCSS("stroke", theme === "light" ? "rgb(181, 101, 59)" : "rgb(227, 169, 131)");
       const result = await page.locator(".journey-trail-line").evaluate((line: SVGPathElement) => {
         const matrix = line.getScreenCTM()!, length = line.getTotalLength();
-        const boxes = [...document.querySelectorAll<HTMLElement>("#about h2, #about h3, #about .about-body, #about .about-stat, #about .ring-bar, #about .ring-dots, #about .ring-hint, #about .section-coordinate, #work .work-heading h2, #work .work-heading p")].map(el => ({ name: el.className || el.tagName, box: el.getBoundingClientRect() }));
+        const boxes = [...document.querySelectorAll<HTMLElement>("#about h2, #about h3, #about .about-body, #about .about-stat, #about .ring-bar, #about .ring-dots, #about .ring-hint, #about .section-coordinate, #about .laptop-shell, #work .work-heading h2, #work .work-heading p")].map(el => ({ name: el.getAttribute("class") || el.tagName, box: el.getBoundingClientRect() })).filter(({ box }) => box.width);
         // Only card pixels inside the clipped mobile stage are visible obstacles.
         for (const card of document.querySelectorAll<HTMLElement>("#about .ring-card")) {
           if (Number(getComputedStyle(card).opacity) < 0.3) continue;
@@ -193,9 +347,7 @@ for (const [width, height] of [[320, 900], [390, 900], [768, 900], [900, 900], [
       });
       expect(result.collisions).toEqual([]); expect(result.endGap).toBeLessThan(1); expect(result.startGap).toBeLessThan(1); expect(result.overflow).toBe(false);
       await expect(page.locator(".journey-trail-line")).toHaveCSS("stroke-dashoffset", "0px");
-      await expect(page.locator(".trail-pin.is-lit")).toHaveCount(3);
-      await expect(page.locator(".braid-label")).toHaveCount(width <= 900 ? 0 : 3);
-      await expect(page.locator(".braid-code-text")).toContainText(/^[01]+$/);
+      await expect(page.locator(".trail-pin.is-lit")).toHaveCount(2);
     }
   });
 }

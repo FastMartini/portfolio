@@ -15,6 +15,8 @@ const T = tokens as unknown as {
   surface: Record<string, Pair>;
   line: Record<string, [number[], number[]]>;
   ink: Record<string, { pair: Pair; on: string }>;
+  deboss: Record<string, [number[][], number[][]]>; // edges as [y em, r, g, b, alpha]
+  wall: Record<string, [number, number]>; // strength of the shade inside the letters
 };
 
 // Text blends over ~160 ms (±0.08 of phase), centred on the phase where that ink's
@@ -54,6 +56,20 @@ export function computeUiTokens(b: Blend): Record<string, string> {
     const towardLight = 1 - smooth(pc - w, pc + w, b.phase);
     out[k] = cssRgb(mixLab(T.ink[k].pair[0], T.ink[k].pair[1], towardLight));
   }
+  // The heading stays pressed in and only the light changes. Its lit lower edge keeps a steady step
+  // brighter than the page, so it never flares while the page is between its two colors.
+  const ground = (light: number) => 255 * mixLab(T.surface.bg[0], T.surface.bg[1], light)[0];
+  for (const k in T.deboss) {
+    const [dark, light] = T.deboss[k];
+    out[k] = [...dark.map((edge, i) => {
+      const [y, r, g, blue, a] = edge.map((v, j) => lerp(v, light[i][j], m));
+      const step = (alpha: number, at: number) => alpha * (r - ground(at));
+      const alpha = r > ground(1) ? lerp(step(edge[4], 0), step(light[i][4], 1), m) / (r - ground(m)) : a;
+      return `0 ${+y.toFixed(5)}em 0 rgba(${r},${g},${blue},${+alpha.toFixed(4)})`;
+    }), "0 0 0 transparent"].join(", ");
+  }
+  // Shade inside the letters is invisible on dark ink, so it is already there when they lighten.
+  for (const k in T.wall) out[k] = String(+lerp(T.wall[k][1], T.wall[k][0], smooth(0, 0.3, 1 - m)).toFixed(3));
   return out;
 }
 
