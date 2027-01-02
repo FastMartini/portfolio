@@ -1,4 +1,5 @@
 import { pageMetadata } from "./site";
+import type { Award } from "../components/award-stamp";
 
 type WaypointTier = "case-study" | "compact";
 
@@ -27,7 +28,7 @@ type Waypoint = {
   role: string;
   team: string;
   technologies: readonly string[];
-  badge?: string;
+  stamp?: Award;
   // Only Case Studies print these two.
   owned?: string;
   award?: string;
@@ -62,7 +63,13 @@ export const momentumXWaypoint = {
     "Phantom",
     "Alpaca replay data",
   ],
-  badge: "Winner, Best Use of Solana",
+  stamp: {
+    label: "Winner, Best Use of Solana, ShellHacks 2026",
+    place: "Winner",
+    top: "Best Use of Solana",
+    bottom: "ShellHacks 2026",
+    ink: "copper",
+  },
   award: "Winner — MLH Best Use of Solana",
   caseStudyHref: "/work/momentumx/",
   links: [
@@ -211,7 +218,13 @@ export const waypoints = [
     role: "Frontend designer and developer",
     team: "Four-person ShellHacks team",
     technologies: ["HTML", "CSS", "JavaScript"],
-    badge: "3rd place",
+    stamp: {
+      label: "3rd place, ShellHacks 2023",
+      place: "3rd place",
+      top: "ShellHacks",
+      bottom: "2023",
+      ink: "pine",
+    },
     links: [
       {
         label: "View project",

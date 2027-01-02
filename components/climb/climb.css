@@ -74,7 +74,15 @@
 /* Names the dialog for assistive tech; the visible title is the content's own heading. */
 .climb-panel-title { block-size: 1px; clip-path: inset(50%); inline-size: 1px; margin: -1px; overflow: hidden; position: absolute; white-space: nowrap; }
 .climb-panel .waypoint-story h3 { font-size: clamp(2.2rem, 4vw, 3rem); line-height: 1; }
-.climb-panel .waypoint-heading { padding-right: 5.25rem; }
+.climb-panel .waypoint-heading { display: block; }
+.climb-panel .waypoint-heading h3 { padding-right: 5.25rem; }
+/* The summary wraps around the stamp, which lands once the panel has slid in. */
+.climb-panel .waypoint-stamp { animation: stamp-press 420ms cubic-bezier(.3,0,.2,1) 420ms backwards; float: right; margin: 0.75rem 0 0.5rem 0.75rem; shape-outside: circle(50%); }
+@keyframes stamp-press {
+  from { opacity: 0; scale: 1.8; }
+  55% { opacity: 1; scale: 0.93; }
+  to { scale: 1; }
+}
 .waypoint-number { color: var(--r-accent); }
 .climb-panel .waypoint-details { margin-top: 1.75rem; }
 .climb-panel .technology-list li { color: var(--r-ink); }
@@ -91,7 +99,7 @@
 }
 @media (max-width: 560px) { .climb-marker-label { max-width: 10rem; } }
 @media (prefers-reduced-motion: reduce) { .climb-scene, .climb-mountain .lm { transition: none; } }
-@media (prefers-reduced-motion: reduce) { .climb-panel[open] { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .climb-panel[open], .climb-panel .waypoint-stamp { animation: none; } }
 .climb-stage { height: 100vh; height: 100svh; overflow: hidden; position: sticky; top: 0; }
 .climb-sky, .climb-haze, .climb-cards { inset: 0; position: absolute; }
 .climb-sky { background: linear-gradient(to bottom, var(--sky-top, #e7dcc0), var(--sky-bottom, #f6efdc)); }

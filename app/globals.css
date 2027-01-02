@@ -120,7 +120,22 @@ h1 { font-size: clamp(3.8rem, 8.2vw, 8.7rem); line-height: 0.88; margin: 0; max-
 .waypoint-index { color: var(--ink-accent); font-size: 0.62rem; font-weight: 800; letter-spacing: 0.1em; margin: 0; padding-top: 0.35rem; }
 .waypoint-story h3 { font-family: var(--font-newsreader), serif; font-size: clamp(2.5rem, 5vw, 5rem); font-weight: 450; letter-spacing: -0.05em; line-height: 0.94; margin: 0; }
 .waypoint-heading { align-items: center; display: flex; flex-wrap: wrap; gap: 0.75rem 1rem; }
-.waypoint-badge { background: #173f35; border: 1px solid var(--copper); border-radius: 999px; color: #fffbed; font-size: 0.72rem; font-weight: 700; line-height: 1.2; margin: 0; padding: 0.45rem 0.8rem; }
+.waypoint-stamp { color: var(--r-accent); flex: none; rotate: -9deg; width: 8.5rem; }
+.waypoint-stamp[data-ink="pine"] { color: var(--ink-label); rotate: 7deg; }
+.waypoint-stamp svg { display: block; overflow: visible; }
+.waypoint-stamp text { font-family: var(--font-manrope), sans-serif; font-weight: 800; text-transform: uppercase; }
+/* Rises above the name, which stays level with its marker on the trail. */
+@media (min-width: 901px) {
+  .waypoint-list .waypoint-heading { align-items: flex-start; }
+  .waypoint-list .waypoint-stamp { margin-top: -2rem; }
+}
+@media (max-width: 900px) {
+  .waypoint-list .waypoint-heading { display: block; }
+  .waypoint-list .waypoint-stamp { float: right; margin: 0.75rem 0 0.5rem 0.75rem; shape-outside: circle(50%); }
+}
+@media (max-width: 600px) { .waypoint-stamp { width: 7.5rem; } }
+.waypoint-stamp-ring { font-size: 9px; letter-spacing: 0.06em; }
+.waypoint-stamp-place { font-size: 15.5px; letter-spacing: 0.04em; }
 .waypoint-summary { font-family: var(--font-newsreader), serif; font-size: clamp(1.25rem, 2vw, 1.8rem); line-height: 1.35; margin: 1.5rem 0 0; }
 .technology-list { display: flex; flex-wrap: wrap; gap: 0.5rem; list-style: none; margin: 1.75rem 0 0; padding: 0; }
 .technology-list li { border: 1px solid var(--line-strong); border-radius: 999px; color: var(--ink-label); font-size: 0.62rem; font-weight: 700; letter-spacing: 0.06em; padding: 0.45rem 0.7rem; }
