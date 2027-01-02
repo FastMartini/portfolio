@@ -1,4 +1,5 @@
 import { waypoints } from "../content/waypoints";
+import { AwardStamp } from "./award-stamp";
 import { PortfolioLink } from "./portfolio-link";
 
 function ArrowIcon() {
@@ -15,7 +16,7 @@ export function WaypointContent({ waypoint, titleId, numbered = false }: { waypo
             {numbered ? <><span className="waypoint-number">{String(waypoint.order).padStart(2, "0")}</span>{" "}</> : null}
             {waypoint.name}
           </h3>
-          {"badge" in waypoint ? <p className="waypoint-badge">{waypoint.badge}</p> : null}
+          {"stamp" in waypoint ? <AwardStamp award={waypoint.stamp} /> : null}
         </div>
         <p className="waypoint-summary">{waypoint.summary}</p>
 

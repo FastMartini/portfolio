@@ -197,8 +197,8 @@ test("List View shows each Waypoint's short content without JavaScript", async (
   for (const waypoint of waypoints) {
     const article = page.locator(`[data-waypoint-slug="${waypoint.slug}"]`);
     await expect(article.getByRole("heading", { name: waypoint.name, exact: true })).toBeVisible();
-    // The summary is the only paragraph besides an award badge.
-    await expect(article.locator("p")).toHaveText(["badge" in waypoint ? [waypoint.badge] : [], waypoint.summary].flat());
+    await expect(article.locator("p")).toHaveText([waypoint.summary]);
+    await expect(article.getByRole("img")).toHaveCount("stamp" in waypoint ? 1 : 0);
     await expect(article.locator("dd")).toHaveText([waypoint.role, waypoint.team]);
     await expect(article.locator(".technology-list li")).toHaveText([...waypoint.technologies]);
     await expect(article.locator(".waypoint-links a")).toHaveText([
@@ -212,9 +212,15 @@ test("List View shows each Waypoint's short content without JavaScript", async (
 test("Waypoint awards and factual boundaries are stated exactly", async ({ page }) => {
   await page.goto("./#list-view");
 
-  await expect(page.locator(".waypoint-list .waypoint-badge")).toHaveText(["Winner, Best Use of Solana", "3rd place"]);
-  await expect(page.locator("#momentumx .waypoint-badge")).toHaveText("Winner, Best Use of Solana");
-  await expect(page.locator("#medvoyage .waypoint-badge")).toHaveText("3rd place");
+  await expect(page.locator(".waypoint-list .waypoint-stamp")).toHaveCount(2);
+  for (const [slug, name, print] of [
+    ["momentumx", "Winner, Best Use of Solana, ShellHacks 2026", ["Winner", "Best Use of Solana", "ShellHacks 2026"]],
+    ["medvoyage", "3rd place, ShellHacks 2023", ["3rd place", "ShellHacks", "2023"]],
+  ] as const) {
+    const stamp = page.locator(`#${slug}`).getByRole("img", { name, exact: true });
+    await expect(stamp).toBeVisible();
+    await expect(stamp.locator("text")).toHaveText([...print]);
+  }
   await expect(page.locator("#medvoyage .waypoint-summary")).toContainText("isn’t a clinically validated medical tool");
   await expect(page.locator("#veritas")).toContainText("political leaning");
   await expect(page.locator("#membership-inference-attack")).not.toContainText(/\bLLM\b/i);

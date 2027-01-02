@@ -157,7 +157,8 @@ test("each marker and its Landmark open canonical Waypoint content and return fo
     await expect(panel.getByRole("heading", { level: 3 })).toHaveText(`${String(waypoint.order).padStart(2, "0")} ${waypoint.name}`);
     for (const copy of [waypoint.summary, waypoint.role, waypoint.team, ...waypoint.technologies, ...waypoint.links.map((link) => link.label)])
       await expect(panel).toContainText(copy);
-    await expect(panel.locator(".waypoint-badge")).toHaveText("badge" in waypoint ? [waypoint.badge] : []);
+    await expect(panel.locator(".waypoint-stamp")).toHaveCount("stamp" in waypoint ? 1 : 0);
+    if ("stamp" in waypoint) await expect(panel.getByRole("img", { name: waypoint.stamp.label, exact: true })).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(panel).toBeHidden();
     await expect(marker).toBeFocused();
@@ -232,7 +233,7 @@ for (const width of [390, 1440]) {
 }
 
 for (const width of [320, 390, 1440]) {
-  test(`names, badges and Close stay apart at ${width}px and Close stays put while reading`, async ({ page }) => {
+  test(`names, stamps and Close stay apart at ${width}px and Close stays put while reading`, async ({ page }) => {
     await page.setViewportSize({ width, height: 640 });
     await page.emulateMedia({ reducedMotion: "reduce" });
     await openClimb(page);
@@ -245,13 +246,22 @@ for (const width of [320, 390, 1440]) {
       await expect(panel).toBeVisible();
       const overlaps = await panel.evaluate((element) => {
         // Text lines, not block boxes, show what a reader would see collide.
-        const range = document.createRange();
-        range.selectNodeContents(element.querySelector(".waypoint-heading h3")!);
-        const name = [...range.getClientRects()];
-        const badge = [...element.querySelectorAll(".waypoint-badge")].map((node) => node.getBoundingClientRect());
+        const lines = (selector: string) => {
+          const range = document.createRange();
+          range.selectNodeContents(element.querySelector(selector)!);
+          return [...range.getClientRects()];
+        };
+        const name = lines(".waypoint-heading h3");
         const button = element.querySelector('[aria-label="Close panel"]')!.getBoundingClientRect();
         const hit = (a: DOMRect, b: DOMRect) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
-        return [...name, ...badge].some((box) => hit(box, button)) || name.some((line) => badge.some((box) => hit(line, box)));
+        const stamp = element.querySelector<HTMLElement>(".waypoint-stamp");
+        // The stamp is a tilted circle, so its square bounds reach past its ink.
+        const inked = (box: DOMRect) => {
+          if (!stamp) return false;
+          const bounds = stamp.getBoundingClientRect(), x = bounds.x + bounds.width / 2, y = bounds.y + bounds.height / 2;
+          return Math.hypot(x - Math.max(box.left, Math.min(x, box.right)), y - Math.max(box.top, Math.min(y, box.bottom))) < stamp.offsetWidth / 2;
+        };
+        return name.some((line) => hit(line, button)) || [...name, ...lines(".waypoint-summary"), button].some(inked);
       });
       expect(overlaps, waypoint.name).toBe(false);
       expect(await body.evaluate((element) => element.scrollWidth > element.clientWidth), waypoint.name).toBe(false);
@@ -275,6 +285,27 @@ for (const width of [320, 390, 1440]) {
     await expect(page.locator('[data-marker="2"]')).toBeFocused();
   });
 }
+
+test("an award stamp presses onto the panel, or is simply there with reduced motion", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await openClimb(page);
+  await stop(page, 2);
+  const marker = page.locator('[data-marker="2"]');
+  const stamp = page.getByRole("dialog").locator(".waypoint-stamp");
+  const presses = () => stamp.evaluate((element) => element.getAnimations().map((animation) => (animation as CSSAnimation).animationName));
+  await marker.click();
+  await expect(stamp).toBeVisible();
+  expect(await presses()).toEqual([]);
+  await page.keyboard.press("Escape");
+  await expect(stamp).toBeHidden();
+
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await marker.click();
+  expect(await presses()).toEqual(["stamp-press"]);
+  await stamp.evaluate((element) => Promise.all(element.getAnimations().map((animation) => animation.finished)));
+  await expect(stamp).toHaveCSS("opacity", "1");
+  await expect(stamp).toHaveCSS("scale", "none");
+});
 
 test("direct Case Study hashes reveal complete server content without JavaScript", async ({ browser, baseURL }) => {
   const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
