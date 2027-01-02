@@ -119,19 +119,15 @@ h1 { font-size: clamp(3.8rem, 8.2vw, 8.7rem); line-height: 0.88; margin: 0; max-
 .waypoint-case-study { background: var(--raised); border: 1px solid var(--line); padding-left: clamp(1.25rem, 3vw, 3rem); padding-right: clamp(1.25rem, 3vw, 3rem); }
 .waypoint-index { color: var(--ink-accent); font-size: 0.62rem; font-weight: 800; letter-spacing: 0.1em; margin: 0; padding-top: 0.35rem; }
 .waypoint-story h3 { font-family: var(--font-newsreader), serif; font-size: clamp(2.5rem, 5vw, 5rem); font-weight: 450; letter-spacing: -0.05em; line-height: 0.94; margin: 0; }
-.waypoint-heading { align-items: center; display: flex; flex-wrap: wrap; gap: 0.75rem 1rem; }
-.waypoint-stamp { color: var(--r-accent); flex: none; rotate: -9deg; width: 8.5rem; }
+/* The summary wraps around the stamp. */
+.waypoint-stamp { color: var(--r-accent); float: right; margin: 0.75rem 0 0.5rem 0.75rem; rotate: -9deg; shape-outside: circle(50%); width: 8.5rem; }
 .waypoint-stamp[data-ink="pine"] { color: var(--ink-label); rotate: 7deg; }
 .waypoint-stamp svg { display: block; overflow: visible; }
 .waypoint-stamp text { font-family: var(--font-manrope), sans-serif; font-weight: 800; text-transform: uppercase; }
-/* Rises above the name, which stays level with its marker on the trail. */
+/* A wide List View has room beside the name, which stays level with its marker. */
 @media (min-width: 901px) {
-  .waypoint-list .waypoint-heading { align-items: flex-start; }
-  .waypoint-list .waypoint-stamp { margin-top: -2rem; }
-}
-@media (max-width: 900px) {
-  .waypoint-list .waypoint-heading { display: block; }
-  .waypoint-list .waypoint-stamp { float: right; margin: 0.75rem 0 0.5rem 0.75rem; shape-outside: circle(50%); }
+  .waypoint-list .waypoint-heading { align-items: flex-start; display: flex; flex-wrap: wrap; gap: 0.75rem 1rem; }
+  .waypoint-list .waypoint-stamp { flex: none; margin: -2rem 0 0; }
 }
 @media (max-width: 600px) { .waypoint-stamp { width: 7.5rem; } }
 .waypoint-stamp-ring { font-size: 9px; letter-spacing: 0.06em; }

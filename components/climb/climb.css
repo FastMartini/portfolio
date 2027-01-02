@@ -74,10 +74,9 @@
 /* Names the dialog for assistive tech; the visible title is the content's own heading. */
 .climb-panel-title { block-size: 1px; clip-path: inset(50%); inline-size: 1px; margin: -1px; overflow: hidden; position: absolute; white-space: nowrap; }
 .climb-panel .waypoint-story h3 { font-size: clamp(2.2rem, 4vw, 3rem); line-height: 1; }
-.climb-panel .waypoint-heading { display: block; }
 .climb-panel .waypoint-heading h3 { padding-right: 5.25rem; }
-/* The summary wraps around the stamp, which lands once the panel has slid in. */
-.climb-panel .waypoint-stamp { animation: stamp-press 420ms cubic-bezier(.3,0,.2,1) 420ms backwards; float: right; margin: 0.75rem 0 0.5rem 0.75rem; shape-outside: circle(50%); }
+/* Starts large and comes down onto the page once the panel has slid in. */
+.climb-panel .waypoint-stamp { animation: stamp-press 420ms cubic-bezier(.3,0,.2,1) 420ms backwards; }
 @keyframes stamp-press {
   from { opacity: 0; scale: 1.8; }
   55% { opacity: 1; scale: 0.93; }
