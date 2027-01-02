@@ -130,6 +130,8 @@ h1 { font-size: clamp(3.8rem, 8.2vw, 8.7rem); line-height: 0.88; margin: 0; max-
   .waypoint-list .waypoint-stamp { flex: none; margin: -2rem 0 0; }
 }
 @media (max-width: 600px) { .waypoint-stamp { width: 7.5rem; } }
+/* Leaves room for the longest words in the summaries beside it. */
+@media (max-width: 360px) { .waypoint-stamp { margin-left: 0.25rem; width: 6rem; } }
 .waypoint-stamp-ring { font-size: 9px; letter-spacing: 0.06em; }
 .waypoint-stamp-place { font-size: 15.5px; letter-spacing: 0.04em; }
 .waypoint-summary { font-family: var(--font-newsreader), serif; font-size: clamp(1.25rem, 2vw, 1.8rem); line-height: 1.35; margin: 1.5rem 0 0; }
