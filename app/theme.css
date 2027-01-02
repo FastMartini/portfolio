@@ -27,7 +27,7 @@
   --r-primary-ink: #173f35;
   --focus-edge: #ece6d2;
   --brand-wall: 1;
-  --brand-deboss: 0 -0.012em 0 rgba(40,15,5,0.42), 0 0.0081em 0 rgba(255,250,235,0.183), 0 0 0 transparent;
+  --brand-deboss: 0 -0.012em 0 rgba(40,15,5,0.42), 0 0.0081em 0 rgba(255,250,235,0.184), 0 0 0 transparent;
 }
 
 :root[data-theme="light"] [data-theme-root] {
