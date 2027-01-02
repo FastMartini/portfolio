@@ -5,13 +5,19 @@ function ArrowIcon() {
   return <svg aria-hidden="true" viewBox="0 0 20 20"><path d="M4 10h11M11 5l5 5-5 5" /></svg>;
 }
 
-// One canonical rendering for the List View and Waypoint Panel.
-export function WaypointContent({ waypoint, titleId }: { waypoint: (typeof waypoints)[number]; titleId: string }) {
+// One canonical rendering for the List View and Waypoint Panel. Only the panel
+// prints the number, because List View already shows it on the trail.
+export function WaypointContent({ waypoint, titleId, numbered = false }: { waypoint: (typeof waypoints)[number]; titleId: string; numbered?: boolean }) {
   return <>
       <div className="waypoint-story">
-        <h3 id={titleId}>{waypoint.name}</h3>
+        <div className="waypoint-heading">
+          <h3 id={titleId}>
+            {numbered ? <><span className="waypoint-number">{String(waypoint.order).padStart(2, "0")}</span>{" "}</> : null}
+            {waypoint.name}
+          </h3>
+          {"badge" in waypoint ? <p className="waypoint-badge">{waypoint.badge}</p> : null}
+        </div>
         <p className="waypoint-summary">{waypoint.summary}</p>
-        <p className="waypoint-purpose">{waypoint.purpose}</p>
 
         {waypoint.technologies.length > 0 ? (
           <ul className="technology-list" aria-label={`${waypoint.name} technologies`}>
@@ -48,28 +54,6 @@ export function WaypointContent({ waypoint, titleId }: { waypoint: (typeof waypo
             <dd>{waypoint.team}</dd>
           </div>
         </dl>
-        <p className="waypoint-owned">{waypoint.owned}</p>
-
-        <div className="waypoint-outcomes">
-          <p>Outcomes</p>
-          <ul>
-            {waypoint.outcomes.map((outcome) => (
-              <li key={outcome}>{outcome}</li>
-            ))}
-          </ul>
-        </div>
-
-        <div className="waypoint-evidence">
-          <p>{waypoint.evidence.label}</p>
-          <strong>{waypoint.evidence.detail}</strong>
-        </div>
-
-        {"privacy" in waypoint ? (
-          <div className="waypoint-privacy">
-            <span>{waypoint.privacy.label}</span>
-            <p>{waypoint.privacy.publicNote}</p>
-          </div>
-        ) : null}
       </div>
 
   </>;

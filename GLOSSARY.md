@@ -21,7 +21,7 @@ The orientation card naming the current position along the Ascent and offering a
 _Avoid_: Toast, notification
 
 **Waypoint Panel**:
-The reading surface opened from a Waypoint's marker or Landmark, containing its summary, contribution, evidence, and available Case Study.
+The reading surface opened from a Waypoint's marker or Landmark, containing its number, name, award badge, summary, role, team, stack, links, and available Case Study.
 _Avoid_: Project popup, modal card
 
 **List View**:
